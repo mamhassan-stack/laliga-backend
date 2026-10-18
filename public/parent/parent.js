@@ -1,10 +1,13 @@
-// Parent account (Karim, 17 Oct 2026): Home, Children, Payments, Profile — view only, English and
-// Arabic. Staff can open it acting as the parent (account switch): a banner says so, and the
-// password can't be changed that way. Talks only to /api/v1/parent/*.
+// Parent account (Karim, 18 Oct 2026): the same pages as the academy website's account area —
+// Dashboard, Players, Invoices, Installment Invoices, Change Password, Logout — with improvements:
+// what is owed and the next due on the dashboard, player details with training, reports and
+// documents, one row per invoice with paid and balance, instalment states, wallet history,
+// English / Arabic, a phone layout. View only. Staff can open it acting as the parent (account
+// switch): a banner says so and the password can't be changed. Talks only to /api/v1/parent/*.
 const API = '/api/v1/parent';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let TOKEN = null, MUST = false, ACTING = false, LANG = 'en', TAB = 'home', DATA = null;
+let TOKEN = null, MUST = false, ACTING = false, LANG = 'en', PAGE = 'dashboard', KID = null, DATA = null;
 try {
   TOKEN = sessionStorage.getItem('ll-parent'); MUST = sessionStorage.getItem('ll-parent-mcp') === '1';
   ACTING = sessionStorage.getItem('ll-parent-act') === '1'; LANG = localStorage.getItem('ll-lang') === 'ar' ? 'ar' : 'en';
@@ -14,56 +17,58 @@ try {
 // Arabic wording to be checked by a native speaker before parents are told about the portal.
 const W = {
   en: {
-    signin: 'Parent sign-in', signinHint: 'Use the email and password from your welcome email.', email: 'Email', password: 'Password', signinBtn: 'Sign in',
-    forgot: 'Forgot your password?', forgotHint: "Enter the email you sign in with. We'll email you a link to choose a new password.", sendLink: 'Email me a link',
-    checkEmail: 'Check your email', linkInfo: 'The link works for 60 minutes. Nothing arrived? Check your junk folder, or call the academy.', backSignin: 'Back to sign-in',
-    newPw: 'Choose a new password', pwRule: 'At least 8 characters, with letters and a number.', newPassword: 'New password', again: 'New password again', savePw: 'Save password',
-    pwDiffer: 'The two passwords are different.', pwSaved: 'Password saved', pwSavedSign: 'Password saved — sign in with it now',
-    choosePw: 'Choose your password', tempHint: 'You signed in with a temporary password. Choose your own to continue.', changePw: 'Change password',
-    tempPw: 'Temporary password', curPw: 'Current password', back: 'Back', signout: 'Sign out', lang: 'العربية',
-    home: 'Home', children: 'Children', payments: 'Payments', profile: 'Profile',
-    hello: 'Hello, {name}', stillToPay: 'Still to pay', allPaid: 'All paid — thank you', nothingOwed: 'Nothing is owed at the moment.',
-    dueBy: 'Due by {date}', overdueSince: 'Overdue since {date}', instOf: 'Instalment {seq} of {of}', yourChildren: 'Your children', news: 'Updates',
-    noNews: 'No updates right now.', nextTraining: 'Next training', trains: 'Trains', ownDays: 'own days', noTeam: 'Not placed on a team yet',
-    notEnrolled: 'No term booked', pay_PAID: 'Paid', pay_DUE: 'Payment due', pay_OVERDUE: 'Overdue', pay_PART_PAID: 'Part paid',
-    n_OVERDUE: '{what} of {invoice} was due on {date}', n_DUE_SOON: '{what} of {invoice} is due on {date}', n_REPORT: "{child}'s {term} report is ready", n_EMAIL: 'We emailed you: {text}',
-    payment: 'Payment', born: 'Date of birth', category: 'Category', team: 'Team', coach: 'Coach', place: 'Place', schedule: 'Schedule', package: 'Package',
-    sessions: '{n}× a week', reports: 'Term reports', noReports: 'No report yet.', download: 'Download', documents: 'Documents', upload: 'Upload', replace: 'Replace', view: 'View',
-    doc_PHOTO: 'Photo', doc_EMIRATES_ID_FRONT: 'Emirates ID (front)', doc_EMIRATES_ID_BACK: 'Emirates ID (back)', doc_MEDICAL_INSURANCE: 'Medical insurance',
-    missing: 'Missing', uploaded: 'Uploaded {date}', uploadedOk: 'Document uploaded', docHint: 'Photo or PDF, 1.5 MB at most. Photos are made smaller before they are sent.',
-    walletCredit: 'Wallet credit', invoices: 'Invoices', noInvoices: 'No invoices yet.', total: 'Total', paid: 'Paid', balance: 'Balance', paidOn: 'Paid {date}',
-    inst: 'Instalment {seq}', st_PAID: 'Paid', st_WAIVED: 'Waived', st_PART_PAID: 'Part paid', st_OVERDUE: 'Overdue', st_READY: 'Due', st_DUE: 'Due today', st_UPCOMING: 'Not paid yet',
-    walletHistory: 'Wallet history', noWallet: 'No wallet activity.', payInfo: 'To pay, use the bank details on the invoice, or call the academy.',
-    details: 'Your details', fullName: 'Full name', mobile: 'Mobile', extraEmail: 'Additional email', whose: 'Whose email is it?', nationality: 'Nationality', area: 'Area', address: 'Address',
-    signinEmail: 'Sign-in email', emailNote: 'To change your sign-in email, contact the academy.', save: 'Save', saved: 'Saved', parentNo: 'Parent no.',
-    acting: 'Staff view: {staff} is acting as {parent} ({ref}). Everything here is recorded.', closeView: 'Close this view',
-    actPwNo: 'The password cannot be changed in staff view.', wrong: 'Something went wrong.', again2: 'Please sign in again.',
+    welcome: 'Welcome Back', signinHint: 'Parents sign in here to see their children, invoices and reports.', email: 'Email', password: 'Password', login: 'Login',
+    forgot: 'Reset Password / Forgot Password?', forgotT: 'Forgot Password', forgotHint: "Enter the email you sign in with. We'll email you a link to choose a new password.", sendLink: 'Send link',
+    checkEmail: 'Check your email', linkInfo: 'The link works for 60 minutes. Nothing arrived? Check your junk folder, or call the academy.', backSignin: 'Back to login',
+    newPw: 'Choose a new password', pwRule: 'At least 8 characters, with letters and a number.', newPassword: 'New Password', again: 'Confirm Password', savePw: 'Update Password',
+    pwDiffer: 'The two passwords are different.', pwSaved: 'Password updated', pwSavedSign: 'Password saved — log in with it now',
+    tempHint: 'You signed in with a temporary password. Choose your own to continue.', tempPw: 'Temporary Password', curPw: 'Current Password', lang: 'العربـيـة',
+    accountArea: 'Account Area', dashboard: 'Dashboard', players: 'Players', invoices: 'Invoices', installments: 'Installment Invoices', wallet: 'Wallet', changePw: 'Change Password', logout: 'Logout', closeView: 'Switch to Admin',
+    walletLine: 'Wallet: {amount}', toPayLine: 'To pay: {amount}',
+    stillToPay: 'Amount due', nextDue: 'Next payment', allPaid: 'All paid', thanks: 'Thank you — nothing is owed.', dueBy: 'Due by {date}', overdueSince: 'Overdue since {date}',
+    instOf: 'Instalment {seq} of {of}', news: 'Updates', noNews: 'No updates right now.',
+    n_OVERDUE: '{what} of {invoice} was due on {date}', n_DUE_SOON: '{what} of {invoice} is due on {date}', n_REPORT: "{child}'s {term} report is ready", n_EMAIL: 'We emailed you: {text}', payment: 'Payment',
+    accountDetails: 'Account Details', fullName: 'Full Name', emailAddr: 'Email Address', secEmail: 'Secondary Email Address', whose: 'Whose email', mobile: 'Mobile Number', nationality: 'Nationality', area: 'Area', address: 'Address', parentNo: 'Parent No',
+    editProfile: 'Edit Profile', profile: 'Profile', update: 'Update', cancel: 'Cancel', saved: 'Profile updated', emailNote: 'To change the email you sign in with, contact the academy.',
+    playersList: 'Players List', sno: 'S No.', name: 'Name', dob: 'DOB', category: 'Category', team: 'Team', term: 'Term', training: 'Training', actions: 'Actions', view: 'View',
+    viewOnly: 'To add a player or change a term or training days, please contact the academy.', playerDetails: 'Player Details', playerName: 'Player Name', gender: 'Gender', male: 'Male', female: 'Female',
+    kitSize: 'Kit Size', coach: 'Coach', location: 'Location', days: 'Days', ownDays: 'own days', package: 'Term / Package', season: 'Season', perWeekL: 'Sessions a week', nextTraining: 'Next Training', notPlaced: 'Not placed on a team yet', noTerm: 'No term booked',
+    reports: 'Term Reports', noReports: 'No report yet.', download: 'Download', documents: 'Documents', type: 'Document', status: 'Status', upload: 'Upload', replace: 'Replace', uploaded: 'Uploaded {date}', missing: 'Missing', uploadedOk: 'Document uploaded',
+    docHint: 'Photo or PDF, 1.5 MB at most. Photos are made smaller before they are sent.', back: 'Back',
+    doc_PHOTO: 'Photo', doc_EMIRATES_ID_FRONT: 'Emirates ID Front', doc_EMIRATES_ID_BACK: 'Emirates ID Back', doc_MEDICAL_INSURANCE: 'Medical Insurance',
+    invoiceList: 'Invoice List', invoiceNo: 'Invoice No', playerName2: 'Player Name', termDetails: 'Term Details', amount: 'Amount', paid: 'Paid', balance: 'Balance', action: 'Action', downloadInv: 'Download Invoice', noInvoices: 'No invoices yet.',
+    instList: 'Installment Invoices', instNo: 'Instalment', dueDate: 'Due Date', noInst: 'No instalment plans.', instHint: 'Invoices paid in instalments, with each instalment and where it stands.',
+    st_PAID: 'Paid', st_WAIVED: 'Waived', st_PART_PAID: 'Part paid', st_OVERDUE: 'Overdue', st_READY: 'Due', st_DUE: 'Due today', st_UPCOMING: 'Not paid yet', inv_PAID: 'Paid', inv_DUE: 'Payment pending', inv_PART_PAID: 'Partial payment', inv_OVERDUE: 'Overdue',
+    walletT: 'Wallet', balanceNow: 'Balance', date: 'Date', what: 'Details', credit: 'Credit', used: 'Used', noWallet: 'No wallet activity.',
+    payInfo: 'To pay, use the bank details on the invoice, or call the academy.',
+    acting: 'Staff view: {staff} is acting as {parent} ({ref}). Everything here is recorded.', actPwNo: 'The password cannot be changed in staff view.', wrong: 'Something went wrong.', again2: 'Please log in again.',
   },
   ar: {
-    signin: 'دخول أولياء الأمور', signinHint: 'استخدم البريد الإلكتروني وكلمة المرور الواردة في رسالة الترحيب.', email: 'البريد الإلكتروني', password: 'كلمة المرور', signinBtn: 'تسجيل الدخول',
-    forgot: 'نسيت كلمة المرور؟', forgotHint: 'أدخل البريد الإلكتروني الذي تسجل الدخول به، وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.', sendLink: 'أرسل لي الرابط',
+    welcome: 'مرحباً بعودتك', signinHint: 'سجّل الدخول لمتابعة أبنائك وفواتيرك وتقاريرهم.', email: 'البريد الإلكتروني', password: 'كلمة المرور', login: 'تسجيل الدخول',
+    forgot: 'إعادة تعيين كلمة المرور / نسيت كلمة المرور؟', forgotT: 'نسيت كلمة المرور', forgotHint: 'أدخل البريد الإلكتروني الذي تسجل الدخول به، وسنرسل لك رابطاً لاختيار كلمة مرور جديدة.', sendLink: 'إرسال الرابط',
     checkEmail: 'تحقق من بريدك الإلكتروني', linkInfo: 'الرابط صالح لمدة 60 دقيقة. لم يصلك شيء؟ تحقق من مجلد البريد غير المرغوب فيه أو اتصل بالأكاديمية.', backSignin: 'العودة لتسجيل الدخول',
-    newPw: 'اختر كلمة مرور جديدة', pwRule: '8 أحرف على الأقل، تتضمن حروفاً ورقماً واحداً على الأقل.', newPassword: 'كلمة المرور الجديدة', again: 'أعد كتابة كلمة المرور', savePw: 'حفظ كلمة المرور',
-    pwDiffer: 'كلمتا المرور غير متطابقتين.', pwSaved: 'تم حفظ كلمة المرور', pwSavedSign: 'تم حفظ كلمة المرور — سجّل الدخول بها الآن',
-    choosePw: 'اختر كلمة المرور', tempHint: 'لقد سجلت الدخول بكلمة مرور مؤقتة. اختر كلمة مرورك للمتابعة.', changePw: 'تغيير كلمة المرور',
-    tempPw: 'كلمة المرور المؤقتة', curPw: 'كلمة المرور الحالية', back: 'رجوع', signout: 'تسجيل الخروج', lang: 'English',
-    home: 'الرئيسية', children: 'الأبناء', payments: 'المدفوعات', profile: 'الملف الشخصي',
-    hello: 'مرحباً، {name}', stillToPay: 'المبلغ المستحق', allPaid: 'تم السداد بالكامل — شكراً لك', nothingOwed: 'لا توجد مبالغ مستحقة حالياً.',
-    dueBy: 'مستحق بتاريخ {date}', overdueSince: 'متأخر منذ {date}', instOf: 'القسط {seq} من {of}', yourChildren: 'أبناؤك', news: 'آخر المستجدات',
-    noNews: 'لا توجد مستجدات حالياً.', nextTraining: 'التمرين القادم', trains: 'أيام التدريب', ownDays: 'أيام خاصة', noTeam: 'لم يُحدد الفريق بعد',
-    notEnrolled: 'لا يوجد فصل محجوز', pay_PAID: 'مدفوع', pay_DUE: 'دفعة مستحقة', pay_OVERDUE: 'متأخر', pay_PART_PAID: 'مدفوع جزئياً',
-    n_OVERDUE: '{what} من {invoice} كان مستحقاً بتاريخ {date}', n_DUE_SOON: '{what} من {invoice} مستحق بتاريخ {date}', n_REPORT: 'تقرير {term} الخاص بـ {child} جاهز', n_EMAIL: 'أرسلنا إليك: {text}',
-    payment: 'الدفعة', born: 'تاريخ الميلاد', category: 'الفئة العمرية', team: 'الفريق', coach: 'المدرب', place: 'المكان', schedule: 'المواعيد', package: 'الباقة',
-    sessions: '{n} مرات أسبوعياً', reports: 'تقارير الفصل', noReports: 'لا يوجد تقرير بعد.', download: 'تحميل', documents: 'المستندات', upload: 'رفع', replace: 'استبدال', view: 'عرض',
-    doc_PHOTO: 'الصورة الشخصية', doc_EMIRATES_ID_FRONT: 'الهوية الإماراتية (الوجه الأمامي)', doc_EMIRATES_ID_BACK: 'الهوية الإماراتية (الوجه الخلفي)', doc_MEDICAL_INSURANCE: 'التأمين الصحي',
-    missing: 'غير مرفوع', uploaded: 'تم الرفع {date}', uploadedOk: 'تم رفع المستند', docHint: 'صورة أو ملف PDF، بحد أقصى 1.5 ميغابايت. يتم تصغير الصور قبل إرسالها.',
-    walletCredit: 'رصيد المحفظة', invoices: 'الفواتير', noInvoices: 'لا توجد فواتير بعد.', total: 'الإجمالي', paid: 'المدفوع', balance: 'المتبقي', paidOn: 'دُفعت بتاريخ {date}',
-    inst: 'القسط {seq}', st_PAID: 'مدفوع', st_WAIVED: 'معفى', st_PART_PAID: 'مدفوع جزئياً', st_OVERDUE: 'متأخر', st_READY: 'مستحق', st_DUE: 'مستحق اليوم', st_UPCOMING: 'لم يُدفع بعد',
-    walletHistory: 'سجل المحفظة', noWallet: 'لا توجد حركات في المحفظة.', payInfo: 'للدفع، استخدم بيانات الحساب البنكي الواردة في الفاتورة أو اتصل بالأكاديمية.',
-    details: 'بياناتك', fullName: 'الاسم الكامل', mobile: 'رقم الهاتف المتحرك', extraEmail: 'بريد إلكتروني إضافي', whose: 'لمن هذا البريد؟', nationality: 'الجنسية', area: 'المنطقة', address: 'العنوان',
-    signinEmail: 'بريد تسجيل الدخول', emailNote: 'لتغيير بريد تسجيل الدخول، يرجى التواصل مع الأكاديمية.', save: 'حفظ', saved: 'تم الحفظ', parentNo: 'رقم ولي الأمر',
-    acting: 'عرض الموظفين: {staff} يتصفح حساب {parent} ({ref}). يتم تسجيل كل ما يحدث هنا.', closeView: 'إغلاق هذا العرض',
-    actPwNo: 'لا يمكن تغيير كلمة المرور من عرض الموظفين.', wrong: 'حدث خطأ ما.', again2: 'يرجى تسجيل الدخول مرة أخرى.',
+    newPw: 'اختر كلمة مرور جديدة', pwRule: '8 أحرف على الأقل، تتضمن حروفاً ورقماً واحداً على الأقل.', newPassword: 'كلمة المرور الجديدة', again: 'تأكيد كلمة المرور', savePw: 'تحديث كلمة المرور',
+    pwDiffer: 'كلمتا المرور غير متطابقتين.', pwSaved: 'تم تحديث كلمة المرور', pwSavedSign: 'تم حفظ كلمة المرور — سجّل الدخول بها الآن',
+    tempHint: 'لقد سجلت الدخول بكلمة مرور مؤقتة. اختر كلمة مرورك للمتابعة.', tempPw: 'كلمة المرور المؤقتة', curPw: 'كلمة المرور الحالية', lang: 'English',
+    accountArea: 'منطقة الحساب', dashboard: 'لوحة التحكم', players: 'اللاعبون', invoices: 'الفواتير', installments: 'فواتير الأقساط', wallet: 'المحفظة', changePw: 'تغيير كلمة المرور', logout: 'تسجيل الخروج', closeView: 'العودة للإدارة',
+    walletLine: 'المحفظة: {amount}', toPayLine: 'المستحق: {amount}',
+    stillToPay: 'المبلغ المستحق', nextDue: 'الدفعة القادمة', allPaid: 'تم السداد', thanks: 'شكراً لك — لا توجد مبالغ مستحقة.', dueBy: 'مستحق بتاريخ {date}', overdueSince: 'متأخر منذ {date}',
+    instOf: 'القسط {seq} من {of}', news: 'آخر المستجدات', noNews: 'لا توجد مستجدات حالياً.',
+    n_OVERDUE: '{what} من {invoice} كان مستحقاً بتاريخ {date}', n_DUE_SOON: '{what} من {invoice} مستحق بتاريخ {date}', n_REPORT: 'تقرير {term} الخاص بـ {child} جاهز', n_EMAIL: 'أرسلنا إليك: {text}', payment: 'الدفعة',
+    accountDetails: 'تفاصيل الحساب', fullName: 'الاسم الكامل', emailAddr: 'البريد الإلكتروني', secEmail: 'البريد الإلكتروني الثانوي', whose: 'لمن هذا البريد', mobile: 'رقم الهاتف المتحرك', nationality: 'الجنسية', area: 'المنطقة', address: 'العنوان', parentNo: 'رقم ولي الأمر',
+    editProfile: 'تعديل الملف الشخصي', profile: 'الملف الشخصي', update: 'تحديث', cancel: 'إلغاء', saved: 'تم تحديث الملف الشخصي', emailNote: 'لتغيير البريد الذي تسجل الدخول به، يرجى التواصل مع الأكاديمية.',
+    playersList: 'قائمة اللاعبين', sno: 'الرقم', name: 'الاسم', dob: 'تاريخ الميلاد', category: 'الفئة', team: 'الفريق', term: 'الفصل', training: 'التدريب', actions: 'الإجراءات', view: 'عرض',
+    viewOnly: 'لإضافة لاعب أو تغيير الفصل أو أيام التدريب، يرجى التواصل مع الأكاديمية.', playerDetails: 'تفاصيل اللاعب', playerName: 'اسم اللاعب', gender: 'الجنس', male: 'ذكر', female: 'أنثى',
+    kitSize: 'مقاس الطقم', coach: 'المدرب', location: 'الموقع', days: 'الأيام', ownDays: 'أيام خاصة', package: 'الفصل / الباقة', season: 'الموسم', perWeekL: 'الحصص أسبوعياً', nextTraining: 'التمرين القادم', notPlaced: 'لم يُحدد الفريق بعد', noTerm: 'لا يوجد فصل محجوز',
+    reports: 'تقارير الفصل', noReports: 'لا يوجد تقرير بعد.', download: 'تحميل', documents: 'المستندات', type: 'المستند', status: 'الحالة', upload: 'رفع', replace: 'استبدال', uploaded: 'تم الرفع {date}', missing: 'غير مرفوع', uploadedOk: 'تم رفع المستند',
+    docHint: 'صورة أو ملف PDF، بحد أقصى 1.5 ميغابايت. يتم تصغير الصور قبل إرسالها.', back: 'رجوع',
+    doc_PHOTO: 'الصورة الشخصية', doc_EMIRATES_ID_FRONT: 'الهوية الإماراتية (الأمام)', doc_EMIRATES_ID_BACK: 'الهوية الإماراتية (الخلف)', doc_MEDICAL_INSURANCE: 'التأمين الصحي',
+    invoiceList: 'قائمة الفواتير', invoiceNo: 'رقم الفاتورة', playerName2: 'اسم اللاعب', termDetails: 'تفاصيل الفصل', amount: 'المبلغ', paid: 'المدفوع', balance: 'المتبقي', action: 'الإجراء', downloadInv: 'تحميل الفاتورة', noInvoices: 'لا توجد فواتير بعد.',
+    instList: 'فواتير الأقساط', instNo: 'القسط', dueDate: 'تاريخ الاستحقاق', noInst: 'لا توجد خطط أقساط.', instHint: 'الفواتير المقسطة، مع كل قسط وحالته.',
+    st_PAID: 'مدفوع', st_WAIVED: 'معفى', st_PART_PAID: 'مدفوع جزئياً', st_OVERDUE: 'متأخر', st_READY: 'مستحق', st_DUE: 'مستحق اليوم', st_UPCOMING: 'لم يُدفع بعد', inv_PAID: 'مدفوعة', inv_DUE: 'بانتظار الدفع', inv_PART_PAID: 'مدفوعة جزئياً', inv_OVERDUE: 'متأخرة',
+    walletT: 'المحفظة', balanceNow: 'الرصيد', date: 'التاريخ', what: 'التفاصيل', credit: 'إضافة', used: 'استخدام', noWallet: 'لا توجد حركات في المحفظة.',
+    payInfo: 'للدفع، استخدم بيانات الحساب البنكي الواردة في الفاتورة أو اتصل بالأكاديمية.',
+    acting: 'عرض الموظفين: {staff} يتصفح حساب {parent} ({ref}). يتم تسجيل كل ما يحدث هنا.', actPwNo: 'لا يمكن تغيير كلمة المرور من عرض الموظفين.', wrong: 'حدث خطأ ما.', again2: 'يرجى تسجيل الدخول مرة أخرى.',
   },
 };
 /** Words the server sends in English (packages, invoice purposes, wallet) — Arabic where we have it. */
@@ -74,13 +79,15 @@ const AR_TERMS = {
   'Sibling discount credit': 'رصيد خصم الإخوة', 'Credit from the academy': 'رصيد من الأكاديمية', 'Adjustment': 'تسوية', 'Used to pay an invoice': 'استُخدم لدفع فاتورة',
   'Credit cancelled': 'إلغاء رصيد', 'Wallet payment returned': 'إرجاع دفعة المحفظة',
 };
-/** '1× a week' — Arabic counts differently for 1 and 2. */
-const perWeek = (n) => (LANG === 'ar' ? (n === 1 ? 'مرة واحدة أسبوعياً' : n === 2 ? 'مرتان أسبوعياً' : n + ' مرات أسبوعياً') : n + '× a week');
+const AR_DAYS = { Mon: 'الإثنين', Tue: 'الثلاثاء', Wed: 'الأربعاء', Thu: 'الخميس', Fri: 'الجمعة', Sat: 'السبت', Sun: 'الأحد' };
 const t = (k, v = {}) => String((W[LANG] && W[LANG][k]) ?? W.en[k] ?? k).replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] : m));
 const tr = (s) => (LANG === 'ar' && s ? String(s).split(' + ').map((x) => AR_TERMS[x] ?? x).join(' + ') : s);
+/** "Tue & Thu · 5:00–6:30 pm" in Arabic: day names and pm/am. */
+const trDays = (s) => (LANG === 'ar' && s ? String(s).replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => AR_DAYS[d]).replace(/ & /g, ' و ').replace(/\bpm\b/g, 'م').replace(/\bam\b/g, 'ص') : s);
+const perWeek = (n) => (LANG === 'ar' ? (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : n + ' مرات') : n + '×');
 const loc = () => (LANG === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB');
-const money = (n) => { const v = Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return LANG === 'ar' ? `${v} درهم` : `AED ${v}`; };
-const dmy = (d) => (d ? new Date(String(d).length === 10 ? d + 'T00:00:00' : d).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const money = (n) => { const v = Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return LANG === 'ar' ? `${v} درهم` : `${v} AED`; };
+const dmy = (d) => (d ? new Date(String(d).length === 10 ? d + 'T00:00:00' : d).toLocaleDateString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—');
 const when = (d) => new Date(d).toLocaleString(loc(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Dubai' });
 
 function toast(m) { const x = $('toast'); x.textContent = m; x.classList.add('on'); setTimeout(() => x.classList.remove('on'), 2600); }
@@ -88,7 +95,7 @@ function save(tok, must, acting) {
   TOKEN = tok; MUST = !!must; ACTING = !!acting;
   try {
     if (tok) { sessionStorage.setItem('ll-parent', tok); sessionStorage.setItem('ll-parent-mcp', must ? '1' : '0'); sessionStorage.setItem('ll-parent-act', acting ? '1' : '0'); }
-    else { ['ll-parent', 'll-parent-mcp', 'll-parent-act', 'll-parent-tab'].forEach((k) => sessionStorage.removeItem(k)); }
+    else { ['ll-parent', 'll-parent-mcp', 'll-parent-act', 'll-parent-page', 'll-parent-kid'].forEach((k) => sessionStorage.removeItem(k)); }
   } catch {}
 }
 async function api(path, opts = {}) {
@@ -105,201 +112,232 @@ async function openFile(path) {
   const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-
 function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
-  $('p-lang').textContent = t('lang'); $('p-out').textContent = t('signout');
-  document.querySelectorAll('[data-tab]').forEach((b) => { b.querySelector('span').textContent = t(b.dataset.tab); });
-}
-function chrome(signedIn) {
-  $('p-out').hidden = !signedIn || ACTING; $('p-tabs').hidden = !signedIn;
-  document.body.classList.toggle('with-tabs', signedIn);
-  if (!signedIn) $('p-act').hidden = true;
+  $('p-lang').textContent = t('lang');
 }
 
-// ------------------------------------------------------------------ sign-in, forgot, reset, change
+// ------------------------------------------------------------------ login, forgot, reset (the website's "Welcome Back" card)
+const cg = (id, label, attrs = '', value = '') => `<div class="control-group"><label class="form-label" for="${id}">${label}</label><input id="${id}" ${attrs} value="${esc(value)}"></div>`;
+function signinShell(inner) { $('p-act').hidden = true; $('p-view').innerHTML = `<div class="signin">${inner}</div>`; }
+
 function loginView(msg) {
-  chrome(false);
-  $('p-view').innerHTML = `<div class="pcard narrow"><h1>${t('signin')}</h1><p>${t('signinHint')}</p>
-    <div class="fld"><label for="l-email">${t('email')}</label><input id="l-email" type="email" autocomplete="username"></div>
-    <div class="fld"><label for="l-pass">${t('password')}</label><input id="l-pass" type="password" autocomplete="current-password"></div>
-    <button class="btn" id="l-go" style="width:100%">${t('signinBtn')}</button><div class="err" id="l-err">${esc(msg || '')}</div>
-    <p style="margin:14px 0 0;font-size:12px"><a href="#" id="l-forgot">${t('forgot')}</a></p></div>`;
+  signinShell(`<h1>${t('welcome')}</h1><p>${t('signinHint')}</p>
+    ${cg('l-email', t('email'), 'type="email" autocomplete="username"')}${cg('l-pass', t('password'), 'type="password" autocomplete="current-password"')}
+    <button class="btn" id="l-go">${t('login')}</button><div class="err" id="l-err">${esc(msg || '')}</div>
+    <div class="links"><a id="l-forgot">${t('forgot')}</a></div>`);
   const go = async () => {
     $('l-err').textContent = ''; $('l-go').disabled = true;
-    try { const r = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('l-email').value.trim(), password: $('l-pass').value }) }); save(r.accessToken, r.mustChangePassword, false); route(); }
+    try { const r = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('l-email').value.trim(), password: $('l-pass').value }) }); save(r.accessToken, r.mustChangePassword, false); PAGE = 'dashboard'; route(); }
     catch (e) { $('l-err').textContent = e.message; } finally { if ($('l-go')) $('l-go').disabled = false; }
   };
   $('l-go').onclick = go; $('l-pass').onkeydown = (e) => { if (e.key === 'Enter') go(); };
-  $('l-forgot').onclick = (e) => { e.preventDefault(); forgotView($('l-email').value.trim()); };
+  $('l-forgot').onclick = () => forgotView($('l-email').value.trim());
   $('l-email').focus();
 }
-
 function forgotView(email) {
-  chrome(false);
-  $('p-view').innerHTML = `<div class="pcard narrow"><h1>${t('forgot')}</h1><p>${t('forgotHint')}</p>
-    <div class="fld"><label for="f-email">${t('email')}</label><input id="f-email" type="email" autocomplete="username" value="${esc(email || '')}"></div>
-    <button class="btn" id="f-go" style="width:100%">${t('sendLink')}</button><div class="err" id="f-err"></div>
-    <p style="margin:14px 0 0;font-size:12px"><a href="#" id="f-back">${t('backSignin')}</a></p></div>`;
-  const back = () => { $('f-back').onclick = (e) => { e.preventDefault(); loginView(); }; };
+  signinShell(`<h1>${t('forgotT')}</h1><p>${t('forgotHint')}</p>${cg('f-email', t('email'), 'type="email" autocomplete="username"', email)}
+    <button class="btn" id="f-go">${t('sendLink')}</button><div class="err" id="f-err"></div><div class="links"><a id="f-back">${t('backSignin')}</a></div>`);
+  const back = () => { $('f-back').onclick = () => loginView(); };
   const go = async () => {
     const em = $('f-email').value.trim();
     if (!/^\S+@\S+\.\S+$/.test(em)) { $('f-err').textContent = t('email'); return; }
     $('f-err').textContent = ''; $('f-go').disabled = true;
     try {
       const r = await api('/auth/forgot', { method: 'POST', body: JSON.stringify({ email: em }) });
-      $('p-view').innerHTML = `<div class="pcard narrow"><h1>${t('checkEmail')}</h1><p>${esc(LANG === 'ar' ? 'إذا كان لهذا البريد حساب ولي أمر، فقد أرسلنا إليه رابطاً لاختيار كلمة مرور جديدة.' : r.message)}</p>
-        <p style="font-size:13px">${t('linkInfo')}</p><p style="margin:14px 0 0;font-size:12px"><a href="#" id="f-back">${t('backSignin')}</a></p></div>`;
+      signinShell(`<h1>${t('checkEmail')}</h1><p>${esc(LANG === 'ar' ? 'إذا كان لهذا البريد حساب ولي أمر، فقد أرسلنا إليه رابطاً لاختيار كلمة مرور جديدة.' : r.message)}</p><p>${t('linkInfo')}</p><div class="links"><a id="f-back">${t('backSignin')}</a></div>`);
       back();
     } catch (e) { $('f-err').textContent = e.message; if ($('f-go')) $('f-go').disabled = false; }
   };
   $('f-go').onclick = go; $('f-email').onkeydown = (e) => { if (e.key === 'Enter') go(); };
   back(); $('f-email').focus();
 }
-
 function resetView(token) {
-  chrome(false);
-  $('p-view').innerHTML = `<div class="pcard narrow"><h1>${t('newPw')}</h1><p>${t('pwRule')}</p>
-    <div class="fld"><label for="r-new">${t('newPassword')}</label><input id="r-new" type="password" autocomplete="new-password"></div>
-    <div class="fld"><label for="r-new2">${t('again')}</label><input id="r-new2" type="password" autocomplete="new-password"></div>
-    <button class="btn" id="r-go" style="width:100%">${t('savePw')}</button><div class="err" id="r-err"></div></div>`;
+  signinShell(`<h1>${t('newPw')}</h1><p>${t('pwRule')}</p>${cg('r-new', t('newPassword'), 'type="password" autocomplete="new-password"')}${cg('r-new2', t('again'), 'type="password" autocomplete="new-password"')}
+    <button class="btn" id="r-go">${t('savePw')}</button><div class="err" id="r-err"></div>`);
   $('r-go').onclick = async () => {
     const n1 = $('r-new').value, n2 = $('r-new2').value;
     if (n1 !== n2) { $('r-err').textContent = t('pwDiffer'); return; }
     $('r-go').disabled = true;
-    try {
-      const r = await api('/auth/reset', { method: 'POST', body: JSON.stringify({ token, newPassword: n1 }) });
-      loginView(); $('l-email').value = r.email || ''; $('l-pass').focus(); toast(t('pwSavedSign'));
-    } catch (e) { $('r-err').textContent = e.message; $('r-go').disabled = false; }
+    try { const r = await api('/auth/reset', { method: 'POST', body: JSON.stringify({ token, newPassword: n1 }) }); loginView(); $('l-email').value = r.email || ''; $('l-pass').focus(); toast(t('pwSavedSign')); }
+    catch (e) { $('r-err').textContent = e.message; $('r-go').disabled = false; }
   };
   $('r-new').focus();
 }
-
-function changeView(first) {
-  chrome(!first);
-  if (ACTING) { $('p-view').innerHTML = `<div class="pcard narrow"><p>${t('actPwNo')}</p></div>`; return; }
-  $('p-view').innerHTML = `<div class="pcard narrow"><h1>${first ? t('choosePw') : t('changePw')}</h1>
-    <p>${first ? t('tempHint') + ' ' : ''}${t('pwRule')}</p>
-    <div class="fld"><label for="c-cur">${first ? t('tempPw') : t('curPw')}</label><input id="c-cur" type="password" autocomplete="current-password"></div>
-    <div class="fld"><label for="c-new">${t('newPassword')}</label><input id="c-new" type="password" autocomplete="new-password"></div>
-    <div class="fld"><label for="c-new2">${t('again')}</label><input id="c-new2" type="password" autocomplete="new-password"></div>
-    <button class="btn" id="c-go" style="width:100%">${t('savePw')}</button><div class="err" id="c-err"></div>
-    ${first ? '' : `<p style="margin:12px 0 0"><a href="#" id="c-back">${t('back')}</a></p>`}</div>`;
-  $('c-go').onclick = async () => {
-    const n1 = $('c-new').value, n2 = $('c-new2').value;
-    if (n1 !== n2) { $('c-err').textContent = t('pwDiffer'); return; }
-    try { const r = await api('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: $('c-cur').value, newPassword: n1 }) }); save(r.accessToken, false, false); toast(t('pwSaved')); route(); }
-    catch (e) { $('c-err').textContent = e.message; }
-  };
-  const b = $('c-back'); if (b) b.onclick = (e) => { e.preventDefault(); show('profile'); };
+/** First sign-in with a temporary password: choose your own before anything else. */
+function firstPasswordView() {
+  signinShell(`<h1>${t('changePw')}</h1><p>${t('tempHint')} ${t('pwRule')}</p>${cg('c-cur', t('tempPw'), 'type="password" autocomplete="current-password"')}
+    ${cg('c-new', t('newPassword'), 'type="password" autocomplete="new-password"')}${cg('c-new2', t('again'), 'type="password" autocomplete="new-password"')}
+    <button class="btn" id="c-go">${t('savePw')}</button><div class="err" id="c-err"></div>`);
+  $('c-go').onclick = () => changePassword();
+}
+async function changePassword() {
+  const n1 = $('c-new').value, n2 = $('c-new2').value;
+  if (n1 !== n2) { $('c-err').textContent = t('pwDiffer'); return; }
+  try { const r = await api('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: $('c-cur').value, newPassword: n1 }) }); save(r.accessToken, false, false); toast(t('pwSaved')); PAGE = 'dashboard'; route(); }
+  catch (e) { $('c-err').textContent = e.message; }
 }
 
-// ------------------------------------------------------------------ the four tabs
-const pill = (cls, text) => `<span class="ppill ${cls}">${esc(text)}</span>`;
-const payPill = (s) => (s ? pill(s === 'PAID' ? 'good' : s === 'OVERDUE' ? 'bad' : 'warn', t('pay_' + s)) : '');
+// ------------------------------------------------------------------ the account area
+const MENU = ['dashboard', 'players', 'invoices', 'installments', 'wallet', 'changePw'];
+const TITLE = { dashboard: 'accountArea', profile: 'profile', players: 'players', player: 'playerDetails', invoices: 'invoiceList', installments: 'instList', wallet: 'walletT', changePw: 'changePw' };
+const st = (cls, text) => `<span class="st ${cls}">${esc(text)}</span>`;
+const invSt = (s) => st(s === 'PAID' ? 'good' : s === 'OVERDUE' ? 'bad' : 'warn', t('inv_' + s));
+const instSt = (s) => st(s === 'PAID' || s === 'WAIVED' ? 'good' : s === 'OVERDUE' ? 'bad' : 'warn', t('st_' + s));
+const td = (label, html) => `<td data-l="${esc(label)}">${html}</td>`;
+const p = (label, v, full) => `<div class="control-group${full ? ' full' : ''}"><span class="form-label">${label}</span><p>${v == null || v === '' ? '&nbsp;' : v}</p></div>`;
+const box = (title, body, extra = '') => `<div class="box"><div class="dashboard-content-detail"><div class="title"><h3>${title}</h3>${extra}</div>${body}</div></div>`;
 
-function homeTab(d) {
+function sidebar(d) {
+  const on = (k) => PAGE === k || (k === 'players' && PAGE === 'player') || (k === 'dashboard' && PAGE === 'profile');
+  return `<aside><ul class="sidebar-navigation">${MENU.filter((k) => !(k === 'changePw' && ACTING)).map((k) => `<li><a class="${on(k) ? 'active' : ''}" data-go="${k}">${t(k)}</a></li>`).join('')}
+      <li><a data-go="${ACTING ? 'close' : 'logout'}">${ACTING ? t('closeView') : t('logout')}</a></li></ul>
+    <a class="alert --warning" data-go="wallet">${t('walletLine', { amount: money(d.wallet.balance) })}</a>
+    ${d.owed.total > 0.005 ? `<a class="alert --danger" data-go="invoices">${t('toPayLine', { amount: money(d.owed.total) })}</a>` : ''}</aside>`;
+}
+
+function dashboardPage(d) {
   const o = d.owed, n = o.next;
   const owed = o.total > 0.005
-    ? `<div class="powed ${o.overdue ? 'bad' : ''}"><div class="l">${t('stillToPay')}</div><div class="n">${money(o.total)}</div>
-        ${n ? `<div class="s">${n.of ? t('instOf', { seq: n.seq, of: n.of }) + ' · ' : ''}${esc(n.invoiceNumber)} · ${money(n.amount)} — ${n.overdue ? t('overdueSince', { date: dmy(n.dueDate) }) : t('dueBy', { date: dmy(n.dueDate) })}</div>` : ''}
-        <div class="s muted">${t('payInfo')}</div></div>`
-    : `<div class="powed good"><div class="n" style="font-size:18px">${t('allPaid')}</div><div class="s">${t('nothingOwed')}</div></div>`;
-  const kids = d.children.map((k) => `<button class="pkid" data-kid="${k.id}">
-      <div class="row"><b>${esc(k.firstName)}</b>${payPill(k.payment)}</div>
-      <div class="muted">${esc([k.team || t('noTeam'), k.category].filter(Boolean).join(' · '))}</div>
-      <div class="muted">${k.package ? esc(tr(k.package.label)) + (k.package.sessionsPerWeek ? ' · ' + perWeek(k.package.sessionsPerWeek) : '') : t('notEnrolled')}</div>
-      ${k.nextSession ? `<div class="next">${t('nextTraining')}: <b>${esc(when(k.nextSession.startsAt))}</b>${k.nextSession.place ? ' · ' + esc(k.nextSession.place) : ''}</div>`
-        : k.schedule ? `<div class="next">${t('trains')}: <b>${esc(k.ownDays || k.schedule)}</b></div>` : ''}
-    </button>`).join('');
+    ? `<div class="cell ${o.overdue ? 'bad' : ''}"><div class="l">${t('stillToPay')}</div><div class="n">${money(o.total)}</div><div class="s">${t('payInfo')}</div></div>
+       ${n ? `<div class="cell ${n.overdue ? 'bad' : ''}"><div class="l">${t('nextDue')}</div><div class="n">${money(n.amount)}</div>
+         <div class="s">${n.of ? t('instOf', { seq: n.seq, of: n.of }) + ' · ' : ''}${esc(n.invoiceNumber)} — ${n.overdue ? t('overdueSince', { date: dmy(n.dueDate) }) : t('dueBy', { date: dmy(n.dueDate) })}</div></div>` : ''}`
+    : `<div class="cell"><div class="l">${t('stillToPay')}</div><div class="n">${t('allPaid')}</div><div class="s">${t('thanks')}</div></div>`;
+  const kids = d.children.map((k) => `<div class="cell"><div class="l">${esc(k.firstName)} · ${esc(k.category || '')}</div>
+      <div class="s"><b>${esc(k.team || t('notPlaced'))}</b>${k.package ? ' · ' + esc(tr(k.package.label)) : ''}</div>
+      <div class="s">${k.nextSession ? `${t('nextTraining')}: <b>${esc(when(k.nextSession.startsAt))}</b>` : esc(trDays(k.ownDays || k.schedule || ''))}</div>
+      <div class="s"><button class="lnk" data-kid="${k.id}">${t('view')}</button></div></div>`).join('');
   const what = (x) => (x.of ? t('instOf', { seq: x.seq, of: x.of }) : t('payment'));
   const notes = d.notifications.map((x) => {
     const text = x.kind === 'OVERDUE' || x.kind === 'DUE_SOON' ? t('n_' + x.kind, { what: what(x), invoice: x.invoice, date: dmy(x.dueDate) })
       : x.kind === 'REPORT' ? t('n_REPORT', { child: x.child, term: tr(x.term) }) : t('n_EMAIL', { text: x.text });
     return `<li class="${x.kind === 'OVERDUE' ? 'bad' : ''}"><span>${esc(text)}</span><small>${dmy(x.at)}</small></li>`;
   }).join('');
-  return `<h1 class="phello">${esc(t('hello', { name: d.parent.name.split(' ')[0] }))}</h1>${owed}
-    <h2 class="ph2">${t('yourChildren')}</h2><div class="pkids">${kids}</div>
-    <h2 class="ph2">${t('news')}</h2>${notes ? `<ul class="pnews">${notes}</ul>` : `<p class="muted">${t('noNews')}</p>`}`;
+  const g = d.parent;
+  return `<div class="sum">${owed}</div>${kids ? `<div class="sum">${kids}</div>` : ''}
+    ${box(t('news'), notes ? `<ul class="news">${notes}</ul>` : `<p class="note">${t('noNews')}</p>`)}
+    ${box(t('accountDetails'), `<div class="default-form">${p(t('fullName'), esc(g.name))}${p(t('emailAddr'), esc(g.email))}${p(t('secEmail'), esc(g.secondaryEmail || ''))}
+      ${p(t('mobile'), esc(g.mobile))}${p(t('nationality'), esc(g.nationality || ''))}${p(t('area'), esc([g.area, g.city, g.emirate].filter(Boolean).join(', ')))}
+      ${p(t('address'), esc(g.address || ''), true)}</div><button class="btn" data-go="profile">${t('editProfile')}</button>`, `<span class="fc-grey small">${t('parentNo')}: ${esc(g.reference)}</span>`)}`;
 }
 
-function childrenTab(d) {
-  return d.children.map((k) => `<section class="pcard pchild" id="kid-${k.id}">
-    <div class="row"><h2>${esc(k.name)}</h2>${payPill(k.payment)}</div>
-    <dl class="pkv">
-      <dt>${t('born')}</dt><dd>${dmy(k.dob)}</dd>
-      <dt>${t('category')}</dt><dd>${esc(k.category || '—')}</dd>
-      <dt>${t('team')}</dt><dd>${esc(k.team || t('noTeam'))}</dd>
-      ${k.coach ? `<dt>${t('coach')}</dt><dd>${esc(k.coach)}</dd>` : ''}
-      ${k.location ? `<dt>${t('place')}</dt><dd>${esc(k.location)}</dd>` : ''}
-      ${k.schedule ? `<dt>${t('schedule')}</dt><dd>${esc(k.schedule)}${k.ownDays ? ` <span class="muted">(${t('ownDays')}: ${esc(k.ownDays)})</span>` : ''}</dd>` : ''}
-      <dt>${t('package')}</dt><dd>${k.package ? `${esc(tr(k.package.label))} · ${esc(k.package.season || '')}${k.package.sessionsPerWeek ? ' · ' + perWeek(k.package.sessionsPerWeek) : ''}` : t('notEnrolled')}</dd>
-      ${k.nextSession ? `<dt>${t('nextTraining')}</dt><dd>${esc(when(k.nextSession.startsAt))}${k.nextSession.place ? ' · ' + esc(k.nextSession.place) : ''}</dd>` : ''}
-    </dl>
-    <h3>${t('reports')}</h3>
-    ${k.reports.length ? `<ul class="plist">${k.reports.map((r) => `<li><span>${esc(tr(r.term || ''))} ${esc(r.season || '')}</span><button class="btn sm ghost" data-rep="${r.id}">${t('download')}</button></li>`).join('')}</ul>` : `<p class="muted">${t('noReports')}</p>`}
-    <h3>${t('documents')}</h3><p class="muted small">${t('docHint')}</p>
-    <ul class="plist">${k.documents.map((x) => `<li><span>${t('doc_' + x.type)} — ${x.id ? `<span class="muted">${t('uploaded', { date: dmy(x.at) })}</span>` : `<span class="warnt">${t('missing')}</span>`}</span>
-      <span class="acts">${x.id ? `<button class="btn sm ghost" data-doc="${x.id}">${t('view')}</button>` : ''}
-      <label class="btn sm ${x.id ? 'ghost' : ''}">${x.id ? t('replace') : t('upload')}<input type="file" hidden accept="${x.type === 'PHOTO' ? 'image/*' : 'image/*,application/pdf'}" data-up="${k.id}" data-type="${x.type}"></label></span></li>`).join('')}</ul>
-  </section>`).join('') || `<div class="pcard"><p class="muted">—</p></div>`;
+function profilePage(d) {
+  const g = d.parent;
+  return box(t('profile'), `<div class="default-form">
+      ${cg('pf-name', t('fullName'), 'autocomplete="name"', g.name)}
+      <div class="control-group"><label class="form-label">${t('emailAddr')}</label><input value="${esc(g.email)}" disabled><span class="fc-grey small">${t('emailNote')}</span></div>
+      ${cg('pf-x', t('secEmail'), 'type="email"', g.secondaryEmail || '')}${cg('pf-xn', t('whose'), '', g.secondaryEmailName || '')}
+      ${cg('pf-mob', t('mobile'), 'type="tel" autocomplete="tel"', g.mobile)}
+      <div class="control-group"><label class="form-label" for="pf-nat">${t('nationality')}</label><select id="pf-nat">${nationalityOptions(g.nationality)}</select></div>
+      ${cg('pf-area', t('area'), '', g.area || '')}${cg('pf-addr', t('address'), '', g.address || '')}
+    </div><button class="btn" id="pf-go">${t('update')}</button> <button class="btn ghost" data-go="dashboard">${t('cancel')}</button><div class="err" id="pf-err"></div>`);
 }
 
-function paymentsTab(d) {
-  const inv = d.invoices.map((i) => `<div class="pinv ${i.state === 'OVERDUE' ? 'bad' : ''}">
-    <div class="row"><b>${esc(i.number)}</b><span>${money(i.total)}</span></div>
-    <div class="muted">${esc(tr(i.what))}${i.children.length ? ' · ' + esc(i.children.join(', ')) : ''} · ${dmy(i.date)}</div>
-    ${i.instalments.length ? `<ul class="pinst">${i.instalments.map((v) => `<li class="${v.state === 'OVERDUE' ? 'bad' : v.state === 'PAID' || v.state === 'WAIVED' ? 'good' : ''}">
-        <span>${t('inst', { seq: v.seq })} · ${dmy(v.dueDate)}</span><span>${v.state === 'PAID' || v.state === 'WAIVED' ? t('st_' + v.state) : `${money(v.remaining)} · ${t('st_' + v.state)}`}</span></li>`).join('')}</ul>` : ''}
-    <div class="row foot"><span>${i.balance > 0.005 ? `${t('balance')}: <b>${money(i.balance)}</b>` : pill('good', t('pay_PAID')) + (i.lastPaidAt ? ` <span class="muted small">${t('paidOn', { date: dmy(i.lastPaidAt) })}</span>` : '')}</span>
-      <button class="btn sm ghost" data-pdf="${i.id}">${t('download')}</button></div>
-  </div>`).join('');
-  const w = d.wallet.entries.map((e) => `<li><span>${esc(tr(e.what))}${e.invoice ? ' · ' + esc(e.invoice) : ''}<small>${dmy(e.at)}</small></span><b class="${e.type === 'CREDIT' ? 'goodt' : ''}">${e.type === 'CREDIT' ? '+' : '−'}${money(e.amount)}</b></li>`).join('');
-  return `<div class="ptiles"><div class="ptile"><div class="l">${t('stillToPay')}</div><div class="n">${money(d.owed.total)}</div></div>
-      <div class="ptile"><div class="l">${t('walletCredit')}</div><div class="n">${money(d.wallet.balance)}</div></div></div>
-    <p class="muted small">${t('payInfo')}</p>
-    <h2 class="ph2">${t('invoices')}</h2>${inv || `<p class="muted">${t('noInvoices')}</p>`}
-    <h2 class="ph2">${t('walletHistory')}</h2>${w ? `<ul class="plist">${w}</ul>` : `<p class="muted">${t('noWallet')}</p>`}`;
+function playersPage(d) {
+  const rows = d.children.map((k, i) => `<tr>${td(t('sno'), i + 1)}${td(t('name'), esc(k.name))}${td(t('dob'), dmy(k.dob))}${td(t('category'), esc(k.category || '—'))}
+      ${td(t('team'), esc(k.team || '—'))}${td(t('term'), k.package ? esc(tr(k.package.label)) : '—')}
+      ${td(t('training'), esc(trDays(k.ownDays || k.schedule || '—')))}${td(t('actions'), `<button class="btn sm" data-kid="${k.id}">${t('view')}</button>`)}</tr>`).join('');
+  return box(t('playersList'), `<div class="tbl"><table class="cards"><thead><tr><th>${t('sno')}</th><th>${t('name')}</th><th>${t('dob')}</th><th>${t('category')}</th><th>${t('team')}</th><th>${t('term')}</th><th>${t('training')}</th><th>${t('actions')}</th></tr></thead>
+    <tbody>${rows}</tbody></table></div><p class="note" style="margin-top:14px">${t('viewOnly')}</p>`);
 }
 
-function profileTab(d) {
-  const p = d.parent;
-  const f = (id, label, v, attrs = '') => `<div class="fld"><label for="${id}">${label}</label><input id="${id}" value="${esc(v || '')}" ${attrs}></div>`;
-  return `<section class="pcard"><h2>${t('details')}</h2><p class="muted small">${t('parentNo')}: ${esc(p.reference)}</p>
-    ${f('pf-name', t('fullName'), p.name, 'autocomplete="name"')}
-    <div class="fld"><label>${t('signinEmail')}</label><input value="${esc(p.email)}" disabled><small class="muted">${t('emailNote')}</small></div>
-    ${f('pf-mob', t('mobile'), p.mobile, 'type="tel" autocomplete="tel"')}
-    ${f('pf-x', t('extraEmail'), p.secondaryEmail, 'type="email"')}${f('pf-xn', t('whose'), p.secondaryEmailName)}
-    ${f('pf-nat', t('nationality'), p.nationality)}${f('pf-area', t('area'), p.area)}${f('pf-addr', t('address'), p.address)}
-    <button class="btn" id="pf-go">${t('save')}</button><div class="err" id="pf-err"></div></section>
-    ${ACTING ? '' : `<section class="pcard"><h2>${t('password')}</h2><button class="btn ghost" id="pf-pw">${t('changePw')}</button></section>`}`;
+function playerPage(d) {
+  const k = d.children.find((x) => x.id === KID);
+  if (!k) return playersPage(d);
+  const g = k.gender === 'FEMALE' ? t('female') : k.gender === 'MALE' ? t('male') : '';
+  const details = `<div class="default-form">${p(t('playerName'), esc(k.name))}${p(t('gender'), g)}${p(t('dob'), dmy(k.dob))}${p(t('category'), esc(k.category || ''))}
+      ${p(t('team'), esc(k.team || t('notPlaced')))}${p(t('coach'), esc(k.coach || ''))}${p(t('location'), esc(k.location || ''))}
+      ${p(t('days'), esc(trDays(k.schedule || '')) + (k.ownDays ? ` <span class="fc-grey">(${t('ownDays')}: ${esc(trDays(k.ownDays))})</span>` : ''))}
+      ${p(t('package'), k.package ? esc(tr(k.package.label)) + ' · ' + esc(k.package.season || '') : t('noTerm'))}${p(t('perWeekL'), k.package?.sessionsPerWeek ? perWeek(k.package.sessionsPerWeek) : '')}
+      ${p(t('kitSize'), esc(k.kitSize || ''))}${p(t('nextTraining'), k.nextSession ? esc(when(k.nextSession.startsAt)) + (k.nextSession.place ? ' · ' + esc(k.nextSession.place) : '') : '')}</div>
+      <button class="btn ghost" data-go="players">${t('back')}</button>`;
+  const reps = k.reports.length ? `<div class="tbl"><table class="cards"><thead><tr><th>${t('term')}</th><th>${t('season')}</th><th>${t('action')}</th></tr></thead><tbody>
+      ${k.reports.map((r) => `<tr>${td(t('term'), esc(tr(r.term || '')))}${td(t('season'), esc(r.season || ''))}${td(t('action'), `<button class="btn sm ghost" data-rep="${r.id}">${t('download')}</button>`)}</tr>`).join('')}</tbody></table></div>`
+    : `<p class="note">${t('noReports')}</p>`;
+  const docs = `<p class="note">${t('docHint')}</p><div class="tbl"><table class="cards"><thead><tr><th>${t('type')}</th><th>${t('status')}</th><th>${t('action')}</th></tr></thead><tbody>
+      ${k.documents.map((x) => `<tr>${td(t('type'), t('doc_' + x.type))}${td(t('status'), x.id ? st('good', t('uploaded', { date: dmy(x.at) })) : st('warn', t('missing')))}
+        ${td(t('action'), `<span class="acts">${x.id ? `<button class="btn sm ghost" data-doc="${x.id}">${t('view')}</button>` : ''}<label class="btn sm">${x.id ? t('replace') : t('upload')}<input type="file" accept="${x.type === 'PHOTO' ? 'image/*' : 'image/*,application/pdf'}" data-up="${k.id}" data-type="${x.type}"></label></span>`)}</tr>`).join('')}</tbody></table></div>`;
+  return box(t('playerDetails'), details, `<span class="fc-grey small">${esc(k.reference)}</span>`) + box(t('reports'), reps) + box(t('documents'), docs);
 }
 
+function invoicesPage(d) {
+  const rows = d.invoices.map((i) => `<tr>${td(t('invoiceNo'), esc(i.number))}${td(t('playerName2'), esc(i.children.join(', ') || '—'))}${td(t('termDetails'), esc(tr(i.what)) + `<div class="fc-grey small">${dmy(i.date)}</div>`)}
+      ${td(t('status'), invSt(i.state) + (i.next && i.next.of ? `<div class="fc-grey small">${t('instOf', { seq: i.next.seq, of: i.next.of })}</div>` : ''))}
+      ${td(t('amount'), money(i.total))}${td(t('paid'), money(i.paid))}${td(t('balance'), i.balance > 0.005 ? `<b>${money(i.balance)}</b>` : money(0))}
+      ${td(t('action'), `<span class="acts"><button class="btn sm ghost" data-pdf="${i.id}">${t('view')}</button><button class="btn sm" data-pdf="${i.id}">${t('downloadInv')}</button></span>`)}</tr>`).join('');
+  return box(t('invoiceList'), rows ? `<p class="note">${t('payInfo')}</p><div class="tbl"><table class="cards"><thead><tr><th>${t('invoiceNo')}</th><th>${t('playerName2')}</th><th>${t('termDetails')}</th><th>${t('status')}</th><th>${t('amount')}</th><th>${t('paid')}</th><th>${t('balance')}</th><th>${t('action')}</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>` : `<p class="note">${t('noInvoices')}</p>`);
+}
+
+function installmentsPage(d) {
+  const plans = d.invoices.filter((i) => i.instalments.length);
+  const rows = plans.flatMap((i) => i.instalments.map((v) => `<tr>${td(t('invoiceNo'), esc(i.number))}${td(t('playerName2'), esc(i.children.join(', ') || '—'))}
+      ${td(t('instNo'), t('instOf', { seq: v.seq, of: i.instalments.length }))}${td(t('dueDate'), dmy(v.dueDate))}${td(t('amount'), money(v.amount))}
+      ${td(t('balance'), v.state === 'PAID' || v.state === 'WAIVED' ? money(0) : money(v.remaining))}${td(t('status'), instSt(v.state))}
+      ${td(t('action'), `<button class="btn sm ghost" data-pdf="${i.id}">${t('download')}</button>`)}</tr>`)).join('');
+  return box(t('instList'), rows ? `<p class="note">${t('instHint')}</p><div class="tbl"><table class="cards"><thead><tr><th>${t('invoiceNo')}</th><th>${t('playerName2')}</th><th>${t('instNo')}</th><th>${t('dueDate')}</th><th>${t('amount')}</th><th>${t('balance')}</th><th>${t('status')}</th><th>${t('action')}</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>` : `<p class="note">${t('noInst')}</p>`);
+}
+
+function walletPage(d) {
+  const rows = d.wallet.entries.map((e) => `<tr>${td(t('date'), dmy(e.at))}${td(t('what'), esc(tr(e.what)) + (e.invoice ? ' · ' + esc(e.invoice) : ''))}
+      ${td(t('credit'), e.type === 'CREDIT' ? money(e.amount) : '—')}${td(t('used'), e.type === 'CREDIT' ? '—' : money(e.amount))}</tr>`).join('');
+  return box(t('walletT'), `<div class="sum"><div class="cell"><div class="l">${t('balanceNow')}</div><div class="n">${money(d.wallet.balance)}</div></div></div>
+    ${rows ? `<div class="tbl"><table class="cards"><thead><tr><th>${t('date')}</th><th>${t('what')}</th><th>${t('credit')}</th><th>${t('used')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="note">${t('noWallet')}</p>`}`);
+}
+
+function passwordPage() {
+  if (ACTING) return box(t('changePw'), `<p class="note">${t('actPwNo')}</p>`);
+  return box(t('changePw'), `<p class="note">${t('pwRule')}</p><div class="default-form">${cg('c-cur', t('curPw'), 'type="password" autocomplete="current-password"')}<div></div>
+      ${cg('c-new', t('newPassword'), 'type="password" autocomplete="new-password"')}${cg('c-new2', t('again'), 'type="password" autocomplete="new-password"')}</div>
+    <button class="btn" id="c-go">${t('savePw')}</button><div class="err" id="c-err"></div>`);
+}
+
+function banner() {
+  const a = DATA && DATA.actingAs;
+  $('p-act').hidden = !a;
+  if (a) $('p-act').innerHTML = `<span>${esc(t('acting', { staff: a.name, parent: DATA.parent.name, ref: DATA.parent.reference }))}</span>`;
+}
 function render() {
   const d = DATA;
   banner();
-  $('p-view').innerHTML = TAB === 'children' ? childrenTab(d) : TAB === 'payments' ? paymentsTab(d) : TAB === 'profile' ? profileTab(d) : homeTab(d);
-  document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === TAB));
+  const page = { dashboard: dashboardPage, profile: profilePage, players: playersPage, player: playerPage, invoices: invoicesPage, installments: installmentsPage, wallet: walletPage, changePw: passwordPage }[PAGE] || dashboardPage;
+  $('p-view').innerHTML = `<h2>${t(TITLE[PAGE] || 'accountArea')}</h2><div class="acc">${sidebar(d)}<section>${page(d)}</section></div>`;
   wire();
 }
 function wire() {
-  document.querySelectorAll('[data-kid]').forEach((b) => b.addEventListener('click', () => { show('children'); const el = $('kid-' + b.dataset.kid); if (el) el.scrollIntoView({ behavior: 'smooth' }); }));
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.go); }));
+  document.querySelectorAll('[data-kid]').forEach((b) => b.addEventListener('click', () => { KID = b.dataset.kid; go('player'); }));
   document.querySelectorAll('[data-pdf]').forEach((b) => b.addEventListener('click', () => openFile(`/invoices/${b.dataset.pdf}/pdf`)));
   document.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => openFile(`/reports/${b.dataset.rep}/pdf`)));
   document.querySelectorAll('[data-doc]').forEach((b) => b.addEventListener('click', () => openFile(`/documents/${b.dataset.doc}`)));
   document.querySelectorAll('[data-up]').forEach((inp) => inp.addEventListener('change', () => upload(inp)));
-  const go = $('pf-go'); if (go) go.addEventListener('click', saveProfile);
-  const pw = $('pf-pw'); if (pw) pw.addEventListener('click', () => changeView(false));
+  const pf = $('pf-go'); if (pf) pf.addEventListener('click', saveProfile);
+  const cp = $('c-go'); if (cp) cp.addEventListener('click', () => changePassword());
 }
-function show(tab) { TAB = tab; try { sessionStorage.setItem('ll-parent-tab', tab); } catch {} render(); window.scrollTo(0, 0); }
+function go(page) {
+  if (page === 'logout') { save(null); return loginView(); }
+  if (page === 'close') { save(null); window.close(); return loginView(); }
+  PAGE = page; try { sessionStorage.setItem('ll-parent-page', page); if (KID) sessionStorage.setItem('ll-parent-kid', KID); } catch {}
+  render(); window.scrollTo(0, 0);
+}
+
+/** Nationalities from the country codes, named in the page's language; the English name is what is saved. */
+const CODES = 'AE SA KW QA BH OM EG JO LB SY IQ PS YE SD LY TN DZ MA MR SO DJ KM IN PK BD LK NP AF IR TR GB IE US CA AU NZ ZA NG KE GH ET UG TZ FR DE ES IT PT NL BE CH AT SE NO DK FI PL CZ RO GR HU UA RU BY RS HR BA AL MK BG SI SK LT LV EE PH ID MY SG TH VN CN JP KR HK TW KZ UZ AZ AM GE BR AR MX CO CL PE VE UY EC CU'.split(' ');
+function nationalityOptions(current) {
+  let en, here; try { en = new Intl.DisplayNames(['en'], { type: 'region' }); here = new Intl.DisplayNames([LANG], { type: 'region' }); } catch { en = here = { of: (c) => c }; }
+  const list = CODES.map((c) => ({ v: en.of(c), l: here.of(c) })).sort((a, b) => a.l.localeCompare(b.l, LANG));
+  const has = !current || list.some((x) => x.v === current);
+  return `<option value="">—</option>${has ? '' : `<option selected>${esc(current)}</option>`}${list.map((x) => `<option value="${esc(x.v)}" ${x.v === current ? 'selected' : ''}>${esc(x.l)}</option>`).join('')}`;
+}
 
 async function saveProfile() {
   const v = (id) => $(id).value.trim();
   const body = { fullName: v('pf-name'), mobile: v('pf-mob'), secondaryEmail: v('pf-x') || null, secondaryEmailName: v('pf-xn') || null,
     nationality: v('pf-nat') || null, area: v('pf-area') || null, address: v('pf-addr') || null };
   $('pf-go').disabled = true; $('pf-err').textContent = '';
-  try { await api('/profile', { method: 'PATCH', body: JSON.stringify(body) }); toast(t('saved')); await load(); }
-  catch (e) { $('pf-err').textContent = e.message; } finally { if ($('pf-go')) $('pf-go').disabled = false; }
+  try { await api('/profile', { method: 'PATCH', body: JSON.stringify(body) }); toast(t('saved')); DATA = await api('/home'); go('dashboard'); }
+  catch (e) { $('pf-err').textContent = e.message; if ($('pf-go')) $('pf-go').disabled = false; }
 }
 
 /** Photos are shrunk in the browser (longest side 1600 px, about 250 KB) before they are sent. */
@@ -322,23 +360,8 @@ async function upload(inp) {
       dataUrl = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(file); });
     }
     await api('/documents', { method: 'POST', body: JSON.stringify({ playerId: inp.dataset.up, type: inp.dataset.type, fileName: file.name, dataUrl }) });
-    toast(t('uploadedOk')); await load();
+    toast(t('uploadedOk')); DATA = await api('/home'); render();
   } catch (e) { toast(e.message); }
-}
-
-/** The staff banner (account switch), in the language chosen. */
-function banner() {
-  const a = DATA && DATA.actingAs;
-  $('p-act').hidden = !a;
-  if (!a) return;
-  $('p-act').innerHTML = `<span>${esc(t('acting', { staff: a.name, parent: DATA.parent.name, ref: DATA.parent.reference }))}</span> <button class="btn sm ghost" id="p-close">${t('closeView')}</button>`;
-  $('p-close').addEventListener('click', () => { save(null); window.close(); loginView(); });
-}
-
-async function load() {
-  DATA = await api('/home');
-  ACTING = !!DATA.actingAs;
-  chrome(true); render();
 }
 
 async function route() {
@@ -347,23 +370,21 @@ async function route() {
   if (m) { history.replaceState(null, '', location.pathname); save(null); return resetView(m[1]); }
   // Staff account switch: the admin opens #act=<30-minute sign-in>, taken out of the address bar at once.
   const a = /^#act=([A-Za-z0-9._-]{20,2000})$/.exec(location.hash);
-  if (a) { history.replaceState(null, '', location.pathname); save(a[1], false, true); TAB = 'home'; try { sessionStorage.removeItem('ll-parent-tab'); } catch {} }
+  if (a) { history.replaceState(null, '', location.pathname); save(a[1], false, true); PAGE = 'dashboard'; }
+  else { try { PAGE = sessionStorage.getItem('ll-parent-page') || PAGE; KID = sessionStorage.getItem('ll-parent-kid'); } catch {} }
   if (!TOKEN) return loginView();
-  if (MUST) return changeView(true);
-  try { TAB = sessionStorage.getItem('ll-parent-tab') || TAB; } catch {}
-  try { await load(); }
+  if (MUST) return firstPasswordView();
+  try { DATA = await api('/home'); ACTING = !!DATA.actingAs; render(); }
   catch (e) {
     if (e.status === 401) { save(null); return loginView(t('again2')); }
-    if (e.status === 403 && e.body?.error === 'PasswordChangeRequired') { MUST = true; return changeView(true); }
-    $('p-view').innerHTML = `<div class="pcard"><b>${t('wrong')}</b><p>${esc(e.message)}</p></div>`;
+    if (e.status === 403 && e.body?.error === 'PasswordChangeRequired') { MUST = true; return firstPasswordView(); }
+    $('p-view').innerHTML = `<div class="box"><div class="dashboard-content-detail"><b>${t('wrong')}</b><p class="note">${esc(e.message)}</p></div></div>`;
   }
 }
 
-$('p-out').addEventListener('click', () => { save(null); loginView(); });
 $('p-lang').addEventListener('click', () => {
   LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('ll-lang', LANG); } catch {}
   applyLang(); if (DATA && TOKEN && !MUST) render(); else route();
 });
-document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
 applyLang();
 route();

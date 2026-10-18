@@ -41,7 +41,7 @@ export class ParentHomeService {
 
     // ---- children
     const kids: any[] = await this.ds.query(
-      `SELECT p.id, p."firstName", p."lastName", p.reference, p."dateOfBirth"::text AS dob, ag.code AS category,
+      `SELECT p.id, p."firstName", p."lastName", p.reference, p."dateOfBirth"::text AS dob, p.gender, p."kitSize", ag.code AS category,
               t.id AS "teamId", t.name AS team, t.level, t."trainingDays"::text[] AS "teamDays", t."startTime"::text AS "startTime", t."endTime"::text AS "endTime",
               l.name AS location, cu."fullName" AS coach
        FROM players p LEFT JOIN age_groups ag ON ag.id = p."ageGroupId" LEFT JOIN teams t ON t.id = p."currentTeamId"
@@ -113,7 +113,7 @@ export class ParentHomeService {
       const myInv = invoices.filter((i) => i.childIds.includes(k.id));
       const pay = myInv.some((i) => i.state === 'OVERDUE') ? 'OVERDUE' : myInv.some((i) => i.next) ? 'DUE' : myInv.length ? 'PAID' : null;
       return {
-        id: k.id, name: `${k.firstName} ${k.lastName}`, firstName: k.firstName, reference: k.reference, dob: k.dob,
+        id: k.id, name: `${k.firstName} ${k.lastName}`, firstName: k.firstName, reference: k.reference, dob: k.dob, gender: k.gender, kitSize: k.kitSize ?? null,
         category: k.category, level: k.level, team: k.team, location: k.location, coach: k.coach,
         schedule: k.team ? slotLabel(k.teamDays, k.startTime, k.endTime) : null,
         ownDays: ownDays ? daysText(ownDays) : null,

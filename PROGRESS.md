@@ -553,3 +553,23 @@ Karim's choices (17 Oct):
   - Staff can change profile details and documents, which are recorded as uploaded by them, but **not the password** (use "Send sign-in details").
   - It replaces the old read-only drawer.
 - [x] **Tests:** 135 unit + 178 e2e — home, profile (email can't be changed), documents (types, own child only, private, staff access), account switch (reason, banner data, no password change, audit entry).
+
+## ✅ Completed — Parent portal in the old account-area look — 18 Oct 2026
+
+Karim: the portal should look like the old one, with enhancements, not a new design.
+- [x] **Same look as the website's account area:**
+  - The red season ribbon and the wordmark; the big "ACCOUNT AREA" title (per page: Players, Invoice List, Installment Invoices…).
+  - The menu card on the left, active item in LaLiga red #FF4242, with the orange "Wallet: … AED" bar.
+  - Content cards with a grey-underlined title, grey read-only boxes, and bordered, centred tables.
+  - The LaLiga brand fonts (LALIGA Headline / Text), copied from the academy website with Karim's OK (licence of the academy's own sites), and Noto Kufi Arabic for Arabic. The "Welcome Back" sign-in card.
+- [x] **Same menu:** Dashboard, Players, Invoices, Installment Invoices, Change Password, Logout. "Switch to Admin" appears in staff view, as on the old site.
+- [x] **Enhancements inside it:**
+  - Dashboard: amount due, next payment (instalment x of y, overdue in red) and a card per child with next training, above the old Account Details box (now with area and address).
+  - A red "To pay" bar under the wallet bar.
+  - Players: team, term and training columns; **View** (not Edit) opens Player Details (the old boxes plus team, coach, location, days, package, next training), Term Reports and Documents (upload, view, replace).
+  - Invoices: one row per invoice (no duplicates) with Paid and Balance; secure PDF.
+  - Installment Invoices: each instalment with due date, balance and status.
+  - New Wallet page: history in plain words.
+  - Nationality is a country list in the page's language; Arabic shows day names in Arabic.
+  - On a phone, the menu is a row you can scroll and table rows become cards.
+- [x] **Tests:** 135 unit + 178 e2e.
