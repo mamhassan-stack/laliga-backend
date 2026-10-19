@@ -40,7 +40,7 @@ const W = {
     instList: 'Installment Invoices', instNo: 'Instalment', dueDate: 'Due Date', noInst: 'No instalment plans.', instHint: 'Invoices paid in instalments, with each instalment and where it stands.',
     st_PAID: 'Paid', st_WAIVED: 'Waived', st_PART_PAID: 'Part paid', st_OVERDUE: 'Overdue', st_READY: 'Due', st_DUE: 'Due today', st_UPCOMING: 'Not paid yet', inv_PAID: 'Paid', inv_DUE: 'Payment pending', inv_PART_PAID: 'Partial payment', inv_OVERDUE: 'Overdue',
     walletT: 'Wallet', balanceNow: 'Balance', date: 'Date', what: 'Details', credit: 'Credit', used: 'Used', noWallet: 'No wallet activity.',
-    payInfo: 'To pay, use the bank details on the invoice, or call the academy.',
+    payInfo: 'To pay, use the bank details on the invoice, or call the academy.', pay: 'Pay', payAmount: 'Pay {amount}', paySoon: 'Online payment is coming soon. For now, use the bank details on the invoice, or call the academy.', payComing: 'Coming soon',
     acting: 'Staff view: {staff} is acting as {parent} ({ref}). Everything here is recorded.', actPwNo: 'The password cannot be changed in staff view.', wrong: 'Something went wrong.', again2: 'Please log in again.',
   },
   ar: {
@@ -67,7 +67,7 @@ const W = {
     instList: 'فواتير الأقساط', instNo: 'القسط', dueDate: 'تاريخ الاستحقاق', noInst: 'لا توجد خطط أقساط.', instHint: 'الفواتير المقسطة، مع كل قسط وحالته.',
     st_PAID: 'مدفوع', st_WAIVED: 'معفى', st_PART_PAID: 'مدفوع جزئياً', st_OVERDUE: 'متأخر', st_READY: 'مستحق', st_DUE: 'مستحق اليوم', st_UPCOMING: 'لم يُدفع بعد', inv_PAID: 'مدفوعة', inv_DUE: 'بانتظار الدفع', inv_PART_PAID: 'مدفوعة جزئياً', inv_OVERDUE: 'متأخرة',
     walletT: 'المحفظة', balanceNow: 'الرصيد', date: 'التاريخ', what: 'التفاصيل', credit: 'إضافة', used: 'استخدام', noWallet: 'لا توجد حركات في المحفظة.',
-    payInfo: 'للدفع، استخدم بيانات الحساب البنكي الواردة في الفاتورة أو اتصل بالأكاديمية.',
+    payInfo: 'للدفع، استخدم بيانات الحساب البنكي الواردة في الفاتورة أو اتصل بالأكاديمية.', pay: 'ادفع', payAmount: 'ادفع {amount}', paySoon: 'الدفع الإلكتروني قريباً. حالياً، استخدم بيانات الحساب البنكي الواردة في الفاتورة أو اتصل بالأكاديمية.', payComing: 'قريباً',
     acting: 'عرض الموظفين: {staff} يتصفح حساب {parent} ({ref}). يتم تسجيل كل ما يحدث هنا.', actPwNo: 'لا يمكن تغيير كلمة المرور من عرض الموظفين.', wrong: 'حدث خطأ ما.', again2: 'يرجى تسجيل الدخول مرة أخرى.',
   },
 };
@@ -184,6 +184,10 @@ const TITLE = { dashboard: 'accountArea', profile: 'profile', players: 'players'
 const st = (cls, text) => `<span class="st ${cls}">${esc(text)}</span>`;
 const invSt = (s) => st(s === 'PAID' ? 'good' : s === 'OVERDUE' ? 'bad' : 'warn', t('inv_' + s));
 const instSt = (s) => st(s === 'PAID' || s === 'WAIVED' ? 'good' : s === 'OVERDUE' ? 'bad' : 'warn', t('st_' + s));
+/** Pay an invoice (or one instalment). Frozen until the payment gateway is connected. */
+const payBtn = (invoiceId, amount, seq) => (DATA.onlinePayment
+  ? `<button class="btn sm" data-pay="${invoiceId}" data-seq="${seq ?? ''}">${t('payAmount', { amount: money(amount) })}</button>`
+  : `<button class="btn sm frozen" data-paysoon="1" aria-disabled="true" title="${esc(t('paySoon'))}">${t('pay')} <small>· ${t('payComing')}</small></button>`);
 const td = (label, html) => `<td data-l="${esc(label)}">${html}</td>`;
 const p = (label, v, full) => `<div class="control-group${full ? ' full' : ''}"><span class="form-label">${label}</span><p>${v == null || v === '' ? '&nbsp;' : v}</p></div>`;
 const box = (title, body, extra = '') => `<div class="box"><div class="dashboard-content-detail"><div class="title"><h3>${title}</h3>${extra}</div>${body}</div></div>`;
@@ -264,7 +268,7 @@ function invoicesPage(d) {
   const rows = d.invoices.map((i) => `<tr>${td(t('invoiceNo'), esc(i.number))}${td(t('playerName2'), esc(i.children.join(', ') || '—'))}${td(t('termDetails'), esc(tr(i.what)) + `<div class="fc-grey small">${dmy(i.date)}</div>`)}
       ${td(t('status'), invSt(i.state) + (i.next && i.next.of ? `<div class="fc-grey small">${t('instOf', { seq: i.next.seq, of: i.next.of })}</div>` : ''))}
       ${td(t('amount'), money(i.total))}${td(t('paid'), money(i.paid))}${td(t('balance'), i.balance > 0.005 ? `<b>${money(i.balance)}</b>` : money(0))}
-      ${td(t('action'), `<span class="acts"><button class="btn sm ghost" data-pdf="${i.id}">${t('view')}</button><button class="btn sm" data-pdf="${i.id}">${t('downloadInv')}</button></span>`)}</tr>`).join('');
+      ${td(t('action'), `<span class="acts">${i.balance > 0.005 ? payBtn(i.id, i.next ? i.next.amount : i.balance, i.next ? i.next.seq : null) : ''}<button class="btn sm ghost" data-pdf="${i.id}">${t('view')}</button><button class="btn sm ghost" data-pdf="${i.id}">${t('downloadInv')}</button></span>`)}</tr>`).join('');
   return box(t('invoiceList'), rows ? `<p class="note">${t('payInfo')}</p><div class="tbl"><table class="cards"><thead><tr><th>${t('invoiceNo')}</th><th>${t('playerName2')}</th><th>${t('termDetails')}</th><th>${t('status')}</th><th>${t('amount')}</th><th>${t('paid')}</th><th>${t('balance')}</th><th>${t('action')}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>` : `<p class="note">${t('noInvoices')}</p>`);
 }
@@ -274,7 +278,7 @@ function installmentsPage(d) {
   const rows = plans.flatMap((i) => i.instalments.map((v) => `<tr>${td(t('invoiceNo'), esc(i.number))}${td(t('playerName2'), esc(i.children.join(', ') || '—'))}
       ${td(t('instNo'), t('instOf', { seq: v.seq, of: i.instalments.length }))}${td(t('dueDate'), dmy(v.dueDate))}${td(t('amount'), money(v.amount))}
       ${td(t('balance'), v.state === 'PAID' || v.state === 'WAIVED' ? money(0) : money(v.remaining))}${td(t('status'), instSt(v.state))}
-      ${td(t('action'), `<button class="btn sm ghost" data-pdf="${i.id}">${t('download')}</button>`)}</tr>`)).join('');
+      ${td(t('action'), `<span class="acts">${v.state !== 'PAID' && v.state !== 'WAIVED' && v.remaining > 0.005 ? payBtn(i.id, v.remaining, v.seq) : ''}<button class="btn sm ghost" data-pdf="${i.id}">${t('download')}</button></span>`)}</tr>`)).join('');
   return box(t('instList'), rows ? `<p class="note">${t('instHint')}</p><div class="tbl"><table class="cards"><thead><tr><th>${t('invoiceNo')}</th><th>${t('playerName2')}</th><th>${t('instNo')}</th><th>${t('dueDate')}</th><th>${t('amount')}</th><th>${t('balance')}</th><th>${t('status')}</th><th>${t('action')}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>` : `<p class="note">${t('noInst')}</p>`);
 }
@@ -312,6 +316,8 @@ function wire() {
   document.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => openFile(`/reports/${b.dataset.rep}/pdf`)));
   document.querySelectorAll('[data-doc]').forEach((b) => b.addEventListener('click', () => openFile(`/documents/${b.dataset.doc}`)));
   document.querySelectorAll('[data-up]').forEach((inp) => inp.addEventListener('change', () => upload(inp)));
+  document.querySelectorAll('[data-paysoon]').forEach((b) => b.addEventListener('click', () => toast(t('paySoon'))));
+  document.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => toast(t('paySoon'))));
   const pf = $('pf-go'); if (pf) pf.addEventListener('click', saveProfile);
   const cp = $('c-go'); if (cp) cp.addEventListener('click', () => changePassword());
 }

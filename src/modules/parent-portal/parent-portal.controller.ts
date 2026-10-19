@@ -11,6 +11,7 @@ import { ParentHomeService, PARENT_DOC_TYPES } from './parent-home.service';
 import type { Response } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
 import { InvoicePdfService } from '../finance/invoice-pdf.service';
+import { PaymentGatewayService } from '../finance/payment-gateway.service';
 import { ParentPortalService } from './parent-portal.service';
 import { ReportPdfService } from '../development/report-pdf.service';
 import { DevelopmentReportsService } from '../development/reports.service';
@@ -63,7 +64,7 @@ export class ParentGuard implements CanActivate {
 @ApiTags('Parent portal')
 @Controller('parent')
 export class ParentPortalController {
-  constructor(private readonly svc: ParentPortalService, private readonly pdf: InvoicePdfService, private readonly homeSvc: ParentHomeService,
+  constructor(private readonly svc: ParentPortalService, private readonly pdf: InvoicePdfService, private readonly homeSvc: ParentHomeService, private readonly gateway: PaymentGatewayService,
     private readonly reportPdf: ReportPdfService, private readonly reports: DevelopmentReportsService) {}
 
   @Public() @Post('auth/login')
@@ -89,7 +90,8 @@ export class ParentPortalController {
   async home(@Req() req: any) {
     this.svc.requireReady(req.parent);
     const h = await this.homeSvc.home(req.parent.id);
-    return { ...h, actingAs: req.parent.actorId ? { name: req.parent.actorName } : null };
+    // The Pay buttons stay frozen until a real payment gateway is connected (Karim, 19 Oct 2026).
+    return { ...h, actingAs: req.parent.actorId ? { name: req.parent.actorName } : null, onlinePayment: this.gateway.isLive };
   }
 
   @Public() @UseGuards(ParentGuard) @Patch('profile')

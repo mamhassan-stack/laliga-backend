@@ -233,6 +233,7 @@ describe('Payment report, invoice email, parent portal, inventory (e2e)', () => 
       const h = (await request(http).get('/api/v1/parent/home').set(P()).expect(200)).body;
       expect(h.parent).toMatchObject({ reference: g.reference, email: g.email });
       expect(h.actingAs).toBeNull();
+      expect(h.onlinePayment).toBe(false);   // Pay stays frozen until a real gateway is connected
       expect(h.children.map((c: any) => c.reference)).toEqual([child.reference]);
       expect(String(h.children[0].schedule)).not.toMatch(/undefined|, ,/);
       expect(h.children[0].documents.map((d: any) => d.type)).toEqual(['PHOTO', 'EMIRATES_ID_FRONT', 'EMIRATES_ID_BACK', 'MEDICAL_INSURANCE']);

@@ -573,3 +573,10 @@ Karim: the portal should look like the old one, with enhancements, not a new des
   - Nationality is a country list in the page's language; Arabic shows day names in Arabic.
   - On a phone, the menu is a row you can scroll and table rows become cards.
 - [x] **Tests:** 135 unit + 178 e2e.
+
+## ✅ Completed — Pay button on invoices (frozen) — 19 Oct 2026
+
+- [x] **Parent portal → Invoices and Installment Invoices:** a **Pay** button in the Action column of every invoice (and every instalment) with money owed. Paid ones don't show it.
+  - **Frozen for now (Karim):** greyed out, reading "Pay · Coming soon". Clicking it explains that online payment is coming and to use the bank details on the invoice meanwhile.
+  - It switches on by itself once a real gateway is connected: `GET /parent/home` returns `onlinePayment` from `PaymentGatewayService.isLive`, which is false while the gateway is the mock. The button then reads "Pay AED x" (the next instalment, or the balance). Its click will start the gateway payment, wired when Payfort or Network is integrated.
+- [x] **Tests:** 135 unit + 178 e2e (`onlinePayment` is false while the gateway is the mock).
