@@ -580,3 +580,37 @@ Karim: the portal should look like the old one, with enhancements, not a new des
   - **Frozen for now (Karim):** greyed out, reading "Pay · Coming soon". Clicking it explains that online payment is coming and to use the bank details on the invoice meanwhile.
   - It switches on by itself once a real gateway is connected: `GET /parent/home` returns `onlinePayment` from `PaymentGatewayService.isLive`, which is false while the gateway is the mock. The button then reads "Pay AED x" (the next instalment, or the balance). Its click will start the gateway payment, wired when Payfort or Network is integrated.
 - [x] **Tests:** 135 unit + 178 e2e (`onlinePayment` is false while the gateway is the mock).
+
+## ✅ Completed — Competitions (Mina Cup, Abu Dhabi Cup, Ramadan Cup, international trips) — 25 Nov 2026
+
+Karim: coaches want a section for the extra competitions, with squads set up by hand and players from any age group.
+
+Decisions (25 Nov):
+- Coaches and office staff can both create competitions and pick squads.
+- An optional fee per competition is invoiced to confirmed players with one button (office only).
+- Each player is Invited, Confirmed or Declined.
+- Parents don't see competitions yet.
+
+- [x] **Competitions** (menu, under Operations):
+  - Each competition has a name, type (Mina Cup, Abu Dhabi Cup, Ramadan Cup, International, Other), dates, venue or country, notes and an optional fee per player (VAT included).
+  - The list shows confirmed, invited and declined counts per competition.
+- [x] **Squads** are named by hand (e.g. "U12 A", "Mixed U13/U14"), with the category they play in, a coach and an optional most-players limit.
+- [x] **Picking players:**
+  - The picker filters by name or player number, age group, training team and boys/girls, across any age group.
+  - A child can be in one squad per competition; players already picked are greyed out.
+  - Each player has a status (Invited, Confirmed, Declined), a note (GK, #10) and can be moved between squads or removed.
+  - Nothing here changes the child's training team.
+- [x] **Fee:**
+  - "Invoice confirmed players" raises one invoice per child, under Add items. It is counted under the Abu Dhabi Cup or Ramadan Cup revenue line, or Other for the Mina Cup and trips.
+  - A child is never invoiced twice.
+  - A late joiner gets their own **Invoice** button on their row.
+  - An invoiced player can't be removed or declined, and the fee can't change, until the invoice is cancelled.
+  - Coaches never see fees or invoices.
+- [x] **Player page:** a **Competitions** box with each competition, squad, status and (for office roles) the fee invoice. The fee invoice is also in the child's Invoices list and in the parent's account.
+- [x] **Cancel, restore, remove:**
+  - Cancel works while planned or done, with a reason; Restore brings a cancelled competition back.
+  - Remove deletes an empty competition at once, or a cancelled one, but never while a fee invoice is still standing (cancel or refund it first).
+- [x] **Export Excel** of the squads, with date of birth, for the organisers.
+- [x] New permission `competition.view` / `competition.manage`: coaches, Technical Director, Operations and General Admin can manage; Finance and Front Desk can view. Applied by the seed on deploy.
+- [x] Migration `Competitions1795596287455`: three new tables only (`competitions`, `competition_squads`, `competition_entries`).
+- [x] **Tests:** 135 unit + 180 e2e (mixed ages, one squad per child, move, statuses, export, cancel after done, restore, remove, fee once, late joiner, coach sees no money, player page).

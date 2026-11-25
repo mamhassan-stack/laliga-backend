@@ -22,5 +22,6 @@ import { PlayerDeskController } from './player-desk.controller';
   ],
   controllers: [PlayerDeskController, SquadMoveController],
   providers: [PlayerDeskService, SquadMoveService],
+  exports: [PlayerDeskService],
 })
 export class PlayerDeskModule {}

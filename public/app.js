@@ -73,6 +73,7 @@ const PAGES = [
   {k:'trials', t:'Trials sheet', perm:'lead.view', icon:'◆'},
   {g:'Operations'},
   {k:'teams', t:'Teams', perm:'team.view', icon:'▣'},
+  {k:'competitions', t:'Competitions', perm:'competition.view', icon:'✪'},
   {k:'sessions', t:'Schedule', perm:'session.view', icon:'▤'},
   {k:'inventory', t:'Inventory', perm:'inventory.view', icon:'▥'},
   {k:'attendance', t:'Attendance', perm:'attendance.view', icon:'✓'},
@@ -125,6 +126,7 @@ const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 function screenTitle() {
   if (SCREEN.k === 'player') return PLAYER?.player?.name || 'the player';
   if (SCREEN.k === 'report') return $('page-title').textContent || 'the report';
+  if (SCREEN.k === 'competition') return COMP.d?.name || 'the competition';
   return PAGES.find((p) => p.k === SCREEN.k)?.t || $('page-title').textContent;
 }
 function navPush() {
@@ -153,6 +155,7 @@ async function goBack() {
   if (s.state !== undefined && NAV_STATE[s.k]) NAV_STATE[s.k][1](clone(s.state));
   if (s.k === 'player') await window.openPlayer(s.id, { back: true });
   else if (s.k === 'report') openReport(s.report, { back: true });
+  else if (s.k === 'competition') { COMP.id = s.id; await go('competition', { back: true }); }
   else await go(s.k, { back: true });
   window.scrollTo(0, s.scroll || 0);
 }
@@ -862,6 +865,7 @@ window.openPlayer = async (id, opts = {}) => {
       can('evaluation.view') ? api(`/players/${id}/reports`).catch(() => []) : Promise.resolve([]),
     ]);
     PLAYER.reports = reports;
+    PLAYER.competitions = can('competition.view') ? await api(`/players/${id}/competitions`).catch(() => []) : [];
     renderPlayer();
   } catch (e) { $('view').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
 };
@@ -878,6 +882,7 @@ async function reloadPlayer() {
     can('evaluation.view') ? api(`/players/${id}/reports`).catch(() => []) : Promise.resolve([]),
   ]);
   PLAYER.reports = reports;
+  PLAYER.competitions = can('competition.view') ? await api(`/players/${id}/competitions`).catch(() => []) : [];
   if (CURRENT === 'players' && $('page-title').textContent === 'Player') renderPlayer();
 }
 
@@ -978,6 +983,7 @@ function renderPlayer() {
             <span>${esc(pu.season || '')}${pu.sessionsPerWeek ? ` · ${pu.sessionsPerWeek} session${pu.sessionsPerWeek === 1 ? '' : 's'} a week` : ''} — ${statusPill(pu.status)} ${dt(pu.enrolledAt)}</span>
             ${daysLine(pu, pi, !d.player.archivedAt && can('player.edit'))}</div>`).join('') || '<div class="mini">Not enrolled in any term yet.</div>'}</div>
         </div>
+        ${compBox(d)}
         <div class="card" style="padding:14px 16px"><h3 style="font-size:14px;margin-bottom:10px">Attendance and development</h3>
           ${at ? `<div class="score"><span class="lb">attendance</span><span class="sb"><i style="width:${at.rate || 0}%;background:${(at.rate || 0) >= 80 ? 'var(--good)' : 'var(--warn)'}"></i></span><span class="sv">${at.rate ?? '—'}%</span></div>
             <div class="mini" style="margin-bottom:10px">${at.present} present of ${at.sessions} sessions</div>` : ''}
@@ -5329,6 +5335,254 @@ async function boot(){
 // ---------- CSP-safe event delegation ----------
 // Inline onclick handlers are blocked by the Content-Security-Policy, so all
 // actions are declared as data-act/data-aN attributes and dispatched here.
+
+// ================= competitions =================
+// Squads for the extra competitions of the season (Mina Cup, Abu Dhabi Cup, Ramadan Cup, trips
+// abroad). Coaches set them up by hand and pick players from any age group. Each player is
+// Invited, Confirmed or Declined. The optional fee per player is office work (Karim, 25 Nov 2026).
+const COMP = { id: null, d: null, list: null, f: { status: '', kind: '' } };
+const COMP_KINDS = [['MINA_CUP', 'Mina Cup'], ['ABU_DHABI_CUP', 'Abu Dhabi Cup'], ['RAMADAN_CUP', 'Ramadan Cup'], ['INTERNATIONAL', 'International'], ['OTHER', 'Other']];
+const COMP_STATUS = { PLANNED: ['p-info', 'Planned'], DONE: ['p-good', 'Done'], CANCELLED: ['p-mute', 'Cancelled'] };
+const ENTRY_STATUS = { INVITED: ['p-warn', 'Invited'], CONFIRMED: ['p-good', 'Confirmed'], DECLINED: ['p-bad', 'Declined'] };
+const compDates = (c) => (c.startDate ? dt(c.startDate) + (c.endDate && c.endDate !== c.startDate ? ' – ' + dt(c.endDate) : '') : 'Dates not set');
+
+VIEWS.competitions = async () => {
+  const q = new URLSearchParams(Object.entries(COMP.f).filter(([, v]) => v)).toString();
+  const list = await api('/competitions' + (q ? '?' + q : ''));
+  $('page-acts').innerHTML = can('competition.manage') ? '<button class="btn sm" data-act="compNew">+ New competition</button>' : '';
+  const sel = (id, k, opts) => `<select class="sel" id="${id}" data-f="${k}">${opts.map(([v, t]) => opt(v, t, COMP.f[k] === v)).join('')}</select>`;
+  $('view').innerHTML = `<div class="card" style="padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+      <div><label class="lbl" for="cf-kind">Competition</label>${sel('cf-kind', 'kind', [['', 'All competitions'], ...COMP_KINDS])}</div>
+      <div><label class="lbl" for="cf-status">Status</label>${sel('cf-status', 'status', [['', 'Any status'], ['PLANNED', 'Planned'], ['DONE', 'Done'], ['CANCELLED', 'Cancelled']])}</div>
+      <div class="mini" style="margin-left:auto">${list.length} competition${list.length === 1 ? '' : 's'} · squads picked by hand, players from any age group</div></div>
+    ${list.length ? `<div class="tcards">${list.map((c) => `<div class="card tcard" data-act="compOpen" data-a1="${c.id}" style="cursor:pointer">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div class="tn">${esc(c.name)}</div><span class="pill ${COMP_STATUS[c.status][0]}">${COMP_STATUS[c.status][1]}</span></div>
+        <div class="tx">${esc(c.kindLabel)}${c.location ? ' · ' + esc(c.location) : ''}</div>
+        <div class="tx" style="margin-top:4px">${compDates(c)}</div>
+        <div class="tx" style="margin-top:8px">${c.squads} squad${c.squads === 1 ? '' : 's'} · <b style="color:var(--good)">${c.confirmed} confirmed</b> · ${c.invited} invited${c.declined ? ' · ' + c.declined + ' declined' : ''}</div>
+        ${c.feeAmount != null && can('invoice.view') ? `<div class="tx" style="margin-top:4px">Fee ${money(c.feeAmount)} per player</div>` : ''}
+      </div>`).join('')}</div>`
+      : `<div class="card empty"><b>No competitions yet.</b><br><span class="mini">Add the Mina Cup, Abu Dhabi Cup, Ramadan Cup or a trip abroad, then pick its squads.</span>${can('competition.manage') ? '<div style="margin-top:12px"><button class="btn" data-act="compNew">+ New competition</button></div>' : ''}</div>`}`;
+  $('view').querySelectorAll('[data-f]').forEach((el) => el.addEventListener('change', () => { COMP.f[el.dataset.f] = el.value; VIEWS.competitions(); }));
+};
+
+function compForm(c) {
+  c = c || {};
+  const fees = can("invoice.view");
+  return `<div class="frm">
+    <div class="full"><label class="lbl" for="cp-name">Name</label><input class="in" id="cp-name" maxlength="120" value="${esc(c.name || '')}" placeholder="e.g. Mina Cup 2027"></div>
+    <div><label class="lbl" for="cp-kind">Competition</label><select class="sel" id="cp-kind">${COMP_KINDS.map(([v, t]) => opt(v, t, (c.kind || 'MINA_CUP') === v)).join('')}</select></div>
+    <div><label class="lbl" for="cp-loc">Venue / city / country</label><input class="in" id="cp-loc" maxlength="160" value="${esc(c.location || '')}" placeholder="e.g. Dubai, or Salou (Spain)"></div>
+    <div><label class="lbl" for="cp-from">Starts</label><input class="in" type="date" id="cp-from" value="${esc(c.startDate || '')}"></div>
+    <div><label class="lbl" for="cp-to">Ends</label><input class="in" type="date" id="cp-to" value="${esc(c.endDate || '')}"></div>
+    ${fees ? `<div><label class="lbl" for="cp-fee">Fee per player (AED, incl. VAT)</label><input class="in" type="number" min="0" step="0.01" id="cp-fee" value="${c.feeAmount != null ? c.feeAmount : ''}" placeholder="No fee"></div><div class="mini" style="align-self:end">Invoiced to confirmed players when you press "Invoice confirmed players".</div>` : ''}
+    <div class="full"><label class="lbl" for="cp-notes">Notes</label><textarea class="in" id="cp-notes" rows="3" maxlength="2000" placeholder="Kick-off times, meeting point, kit, travel…">${esc(c.notes || '')}</textarea></div>
+  </div><div id="cp-err" style="margin-top:10px"></div>`;
+}
+function compBody() {
+  const v = (id) => ($(id) ? $(id).value.trim() : '');
+  const b = { name: v('cp-name'), kind: v('cp-kind'), location: v('cp-loc') || null, startDate: v('cp-from') || null, endDate: v('cp-to') || null, notes: v('cp-notes') || null };
+  if ($('cp-fee')) b.feeAmount = v('cp-fee') === '' ? null : Number(v('cp-fee'));
+  return b;
+}
+ACT.compNew = () => openDrawer('New competition', compForm() + '<div class="row-end"><button class="btn ghost" data-act="closeDrawer">Cancel</button><button class="btn" data-act="compCreate">Create</button></div>');
+ACT.compCreate = async () => {
+  const b = compBody();
+  if (b.name.length < 2) { $('cp-err').innerHTML = '<div class="note bad">Give the competition a name.</div>'; return; }
+  for (const k of ['location', 'startDate', 'endDate', 'notes']) if (b[k] === null) delete b[k];
+  try { const c = await api('/competitions', { method: 'POST', body: JSON.stringify(b) }); closeDrawer(); toast('Competition created'); COMP.id = c.id; go('competition'); }
+  catch (e) { $('cp-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+};
+ACT.compOpen = (id) => { COMP.id = id; go('competition'); };
+
+VIEWS.competition = async () => {
+  SCREEN.id = COMP.id;
+  await loadLookups();
+  const c = COMP.d = await api('/competitions/' + COMP.id);
+  $('page-title').textContent = c.name;
+  const edit = can('competition.manage') && c.status !== 'CANCELLED';
+  const fees = can("invoice.view") && c.feeAmount !== undefined;
+  $('page-acts').innerHTML = [
+    `<button class="btn sm ghost" data-act="compCsv">Export Excel</button>`,
+    edit ? '<button class="btn sm ghost" data-act="compEdit">Edit</button>' : '',
+    edit ? '<button class="btn sm" data-act="compSquadNew">+ Add squad</button>' : '',
+  ].join(' ');
+  const pill = (m, k) => `<span class="pill ${m[k][0]}">${m[k][1]}</span>`;
+  const head = `<div class="card" style="padding:16px 18px;margin-bottom:16px">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(c.kindLabel)}</b>${pill(COMP_STATUS, c.status)}<span class="mini">${compDates(c)}${c.location ? ' · ' + esc(c.location) : ''}${c.season ? ' · ' + esc(c.season.name) : ''}</span></div>
+    ${c.status === 'CANCELLED' ? `<div class="note warn" style="margin-top:10px">Cancelled${c.cancelReason ? ' — ' + esc(c.cancelReason) : ''}. Squads are kept for the record.</div>` : ''}
+    ${c.notes ? `<div style="margin-top:10px;white-space:pre-wrap">${esc(c.notes)}</div>` : ''}
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px" class="mini">
+      <span><b style="color:var(--good)">${c.counts.confirmed}</b> confirmed</span><span><b>${c.counts.invited}</b> invited</span><span><b>${c.counts.declined}</b> declined</span>
+      ${fees ? `<span>Fee: <b>${c.feeAmount != null ? money(c.feeAmount) + ' per player' : 'none'}</b></span>` : ''}
+    </div>
+    ${fees && c.feeAmount && c.toInvoice && edit && can('invoice.create') ? `<div class="note info" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${c.toInvoice} confirmed player${c.toInvoice === 1 ? '' : 's'} not invoiced yet (${money(c.toInvoice * c.feeAmount)}).</span><button class="btn sm" data-act="compInvoice">Invoice confirmed players</button></div>` : ''}
+    ${can('competition.manage') ? `<div style="margin-top:12px" class="mini">${c.status === 'PLANNED' ? '<a class="lnk2" data-act="compDone">Mark as done</a> · <a class="lnk2" data-act="compCancel">Cancel competition</a>'
+      : c.status === 'DONE' ? '<a class="lnk2" data-act="compReopen">Reopen</a> · <a class="lnk2" data-act="compCancel">Cancel competition</a>'
+      : '<a class="lnk2" data-act="compRestore">Restore</a>'} · <a class="lnk2" data-act="compDelete">Remove competition</a></div>` : ''}
+  </div>`;
+  const squads = c.squads.map((q) => `<div class="card" style="padding:14px 16px;min-width:0">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap">
+        <div><b style="font-size:15px">${esc(q.name)}</b>${q.category ? ` <span class="chip">${esc(q.category)}</span>` : ''}
+          <div class="mini">${q.coach ? 'Coach ' + esc(q.coach.name) : 'No coach yet'} · ${q.counts.confirmed + q.counts.invited}${q.maxPlayers ? ' / ' + q.maxPlayers : ''} players${q.counts.declined ? ' · ' + q.counts.declined + ' declined' : ''}</div></div>
+        ${edit ? `<div style="display:flex;gap:6px"><button class="btn sm" data-act="compPick" data-a1="${q.id}">+ Add players</button><button class="btn sm ghost" data-act="compSquadEdit" data-a1="${q.id}">Edit</button></div>` : ''}
+      </div>
+      ${q.notes ? `<div class="mini" style="margin-top:6px">${esc(q.notes)}</div>` : ''}
+      ${q.players.length ? `<div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>Player</th><th>Age group</th><th>Training team</th><th>Status</th><th>Note</th>${fees ? '<th>Fee invoice</th>' : ''}${edit ? '<th></th>' : ''}</tr></thead><tbody>
+        ${q.players.map((e) => `<tr>
+          <td><a class="lnk2" data-act="openPlayer" data-a1="${e.playerId}">${esc(e.name)}</a> <span class="mini ref">${esc(e.reference)}</span>${e.archived ? ' <span class="pill p-mute">Archived</span>' : ''}</td>
+          <td>${esc(e.category || '—')}</td><td class="mini">${esc(e.team || '—')}</td>
+          <td>${edit ? `<select class="sel" data-entry-status="${e.id}" style="min-width:120px">${Object.entries(ENTRY_STATUS).map(([k, v]) => opt(k, v[1], e.status === k)).join('')}</select>` : pill(ENTRY_STATUS, e.status)}</td>
+          <td>${edit ? `<input class="in" data-entry-note="${e.id}" maxlength="40" value="${esc(e.note || '')}" placeholder="GK, #10…" style="min-width:90px">` : esc(e.note || '')}</td>
+          ${fees ? `<td>${e.invoice && e.invoice.status !== 'CANCELLED' ? `<a class="lnk2 ref2" data-act="showInvoice" data-a1="${e.invoice.id}">${esc(e.invoice.number)}</a> <span class="mini">${esc(e.invoice.status)}</span>`
+            : edit && c.feeAmount && e.status === 'CONFIRMED' && !e.archived && can('invoice.create') ? `<button class="btn sm" data-act="compInvoiceOne" data-a1="${e.id}">Invoice ${money(c.feeAmount)}</button>` : '<span class="mini">—</span>'}</td>` : ''}
+          ${edit ? `<td style="white-space:nowrap">${c.squads.length > 1 ? `<select class="sel" data-entry-move="${e.id}" title="Move to another squad" style="max-width:130px"><option value="">Move to…</option>${c.squads.filter((x) => x.id !== q.id).map((x) => opt(x.id, x.name)).join('')}</select> ` : ''}<button class="btn sm ghost" data-act="compRemove" data-a1="${e.id}" title="Remove from the squad">×</button></td>` : ''}
+        </tr>`).join('')}</tbody></table></div>` : '<div class="mini" style="margin-top:10px">No players yet.</div>'}
+    </div>`).join('');
+  $('view').innerHTML = head + (c.squads.length ? `<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px">${squads}</div>`
+    : `<div class="card empty"><b>No squads yet.</b><br><span class="mini">Add a squad (e.g. "U12 A" or "Mixed U13/U14"), then pick its players from any age group.</span>${edit ? '<div style="margin-top:12px"><button class="btn" data-act="compSquadNew">+ Add squad</button></div>' : ''}</div>`);
+  const patch = async (id, body, msg) => { try { await api('/competition-entries/' + id, { method: 'PATCH', body: JSON.stringify(body) }); toast(msg); await VIEWS.competition(); } catch (err) { toast(err.message); await VIEWS.competition(); } };
+  $('view').querySelectorAll('[data-entry-status]').forEach((el) => el.addEventListener('change', () => patch(el.dataset.entryStatus, { status: el.value }, ENTRY_STATUS[el.value][1])));
+  $('view').querySelectorAll('[data-entry-note]').forEach((el) => el.addEventListener('change', () => patch(el.dataset.entryNote, { note: el.value.trim() || null }, 'Note saved')));
+  $('view').querySelectorAll('[data-entry-move]').forEach((el) => el.addEventListener('change', () => el.value && patch(el.dataset.entryMove, { squadId: el.value }, 'Moved')));
+};
+
+ACT.compEdit = () => openDrawer('Edit competition', compForm(COMP.d) + '<div class="row-end"><button class="btn ghost" data-act="closeDrawer">Cancel</button><button class="btn" data-act="compSave">Save</button></div>');
+ACT.compSave = async () => {
+  const b = compBody();
+  if (b.name.length < 2) { $('cp-err').innerHTML = '<div class="note bad">Give the competition a name.</div>'; return; }
+  try { await api('/competitions/' + COMP.id, { method: 'PATCH', body: JSON.stringify(b) }); closeDrawer(); toast('Saved'); VIEWS.competition(); }
+  catch (e) { $('cp-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+};
+ACT.compDone = async () => { try { await api('/competitions/' + COMP.id, { method: 'PATCH', body: JSON.stringify({ status: 'DONE' }) }); toast('Marked as done'); VIEWS.competition(); } catch (e) { toast(e.message); } };
+ACT.compReopen = async () => { try { await api('/competitions/' + COMP.id, { method: 'PATCH', body: JSON.stringify({ status: 'PLANNED' }) }); toast('Reopened'); VIEWS.competition(); } catch (e) { toast(e.message); } };
+ACT.compRestore = async () => { try { await api(`/competitions/${COMP.id}/restore`, { method: 'POST', body: '{}' }); toast('Restored'); VIEWS.competition(); } catch (e) { toast(e.message); } };
+ACT.compDelete = () => {
+  const c = COMP.d, n = c.counts.invited + c.counts.confirmed + c.counts.declined;
+  openDrawer('Remove competition', n && c.status !== 'CANCELLED'
+    ? `<p style="margin-top:0">${n} player${n === 1 ? ' is' : 's are'} in this competition. Cancel it first, then remove it.</p><div class="row-end"><button class="btn ghost" data-act="closeDrawer">Close</button><button class="btn" data-act="compCancel">Cancel competition</button></div>`
+    : `<p style="margin-top:0">This removes <b>${esc(c.name)}</b>${n ? `, its squads and the ${n} player${n === 1 ? '' : 's'} picked` : ''} for good. Fee invoices still standing must be cancelled from Invoices first.</p><div id="cd-err"></div>
+       <div class="row-end"><button class="btn ghost" data-act="closeDrawer">Keep it</button><button class="btn" data-act="compDeleteGo">Remove</button></div>`);
+};
+ACT.compCancel = () => openDrawer('Cancel competition', `<p class="mini" style="margin-top:0">The squads and players stay on record, and it can be restored. Fee invoices already raised are not touched — cancel or refund them from Invoices.</p>
+  <label class="lbl" for="cc-r">Reason</label><input class="in" id="cc-r" maxlength="250" placeholder="e.g. Tournament postponed by the organisers"><div id="cc-err" style="margin-top:8px"></div>
+  <div class="row-end"><button class="btn ghost" data-act="closeDrawer">Keep it</button><button class="btn" data-act="compCancelGo">Cancel competition</button></div>`);
+ACT.compCancelGo = async () => {
+  const reason = $('cc-r').value.trim();
+  if (reason.length < 3) { $('cc-err').innerHTML = '<div class="note bad">Give a reason.</div>'; return; }
+  try { await api(`/competitions/${COMP.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }); closeDrawer(); toast('Competition cancelled'); VIEWS.competition(); }
+  catch (e) { $('cc-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+};
+ACT.compDeleteGo = async () => {
+  try { await api('/competitions/' + COMP.id, { method: 'DELETE' }); closeDrawer(); toast('Competition removed'); go('competitions', { root: true }); }
+  catch (e) { if ($('cd-err')) $('cd-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; else toast(e.message); }
+};
+ACT.compCsv = async () => { try { await fetchFile(`/competitions/${COMP.id}/export.csv`, `${COMP.d.name} squads.csv`); } catch (e) { toast(e.message); } };
+ACT.compInvoice = async () => {
+  const c = COMP.d;
+  openDrawer('Invoice confirmed players', `<p style="margin-top:0">Raise one invoice per child for <b>${esc(c.name)}</b>: ${money(c.feeAmount)} each, for the ${c.toInvoice} confirmed player${c.toInvoice === 1 ? '' : 's'} not invoiced yet (${money(c.toInvoice * c.feeAmount)} in all). Each family gets the invoice by email when email is connected.</p>
+    <div id="ci-err"></div><div class="row-end"><button class="btn ghost" data-act="closeDrawer">Cancel</button><button class="btn" id="ci-go" data-act="compInvoiceGo">Raise ${c.toInvoice} invoice${c.toInvoice === 1 ? '' : 's'}</button></div>`);
+};
+ACT.compInvoiceGo = async () => {
+  $('ci-go').disabled = true;
+  try { const r = await api(`/competitions/${COMP.id}/invoice`, { method: 'POST', body: '{}' }); closeDrawer(); toast(`${r.invoiced} invoice${r.invoiced === 1 ? '' : 's'} raised — ${money(r.total)}`); VIEWS.competition(); }
+  catch (e) { $('ci-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; $('ci-go').disabled = false; }
+};
+ACT.compInvoiceOne = async (id) => { try { const r = await api(`/competition-entries/${id}/invoice`, { method: 'POST', body: '{}' }); toast(`Invoice ${r.invoices[0]} raised`); VIEWS.competition(); } catch (e) { toast(e.message); } };
+ACT.compRemove = async (id) => { try { await api('/competition-entries/' + id, { method: 'DELETE' }); toast('Removed from the squad'); VIEWS.competition(); } catch (e) { toast(e.message); } };
+
+function squadForm(q) {
+  q = q || {};
+  return `<div class="frm">
+    <div><label class="lbl" for="sq-name">Squad name</label><input class="in" id="sq-name" maxlength="80" value="${esc(q.name || '')}" placeholder="e.g. U12 A"></div>
+    <div><label class="lbl" for="sq-cat">Plays in category</label><input class="in" id="sq-cat" maxlength="40" value="${esc(q.category || '')}" placeholder="e.g. U12, U13 Girls"></div>
+    <div><label class="lbl" for="sq-coach">Coach</label><select class="sel" id="sq-coach">${opt('', 'No coach yet')}${LK.coaches.map((x) => opt(x.id, x.name, q.coach?.id === x.id)).join('')}</select></div>
+    <div><label class="lbl" for="sq-max">Most players (optional)</label><input class="in" type="number" min="1" max="60" id="sq-max" value="${q.maxPlayers || ''}"></div>
+    <div class="full"><label class="lbl" for="sq-notes">Notes</label><input class="in" id="sq-notes" maxlength="1000" value="${esc(q.notes || '')}"></div>
+  </div><div id="sq-err" style="margin-top:10px"></div>`;
+}
+const squadBody = () => ({ name: $('sq-name').value.trim(), category: $('sq-cat').value.trim() || null, coachId: $('sq-coach').value || null, maxPlayers: $('sq-max').value ? Number($('sq-max').value) : null, notes: $('sq-notes').value.trim() || null });
+ACT.compSquadNew = () => openDrawer('Add a squad', squadForm() + '<div class="row-end"><button class="btn ghost" data-act="closeDrawer">Cancel</button><button class="btn" data-act="compSquadCreate">Add squad</button></div>');
+ACT.compSquadCreate = async () => {
+  const b = squadBody();
+  if (!b.name) { $('sq-err').innerHTML = '<div class="note bad">Give the squad a name.</div>'; return; }
+  for (const k of Object.keys(b)) if (b[k] === null) delete b[k];
+  try { const r = await api(`/competitions/${COMP.id}/squads`, { method: 'POST', body: JSON.stringify(b) }); toast('Squad added'); await VIEWS.competition(); ACT.compPick(r.id); }
+  catch (e) { $('sq-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+};
+ACT.compSquadEdit = (id) => {
+  const q = COMP.d.squads.find((x) => x.id === id);
+  openDrawer('Edit squad — ' + q.name, squadForm(q) + `<div class="row-end">${q.players.length ? '' : `<button class="btn ghost" data-act="compSquadDelete" data-a1="${id}">Delete squad</button>`}<button class="btn ghost" data-act="closeDrawer">Cancel</button><button class="btn" data-act="compSquadSave" data-a1="${id}">Save</button></div>`);
+};
+ACT.compSquadSave = async (id) => {
+  const b = squadBody();
+  if (!b.name) { $('sq-err').innerHTML = '<div class="note bad">Give the squad a name.</div>'; return; }
+  try { await api('/competition-squads/' + id, { method: 'PATCH', body: JSON.stringify(b) }); closeDrawer(); toast('Saved'); VIEWS.competition(); }
+  catch (e) { $('sq-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+};
+ACT.compSquadDelete = async (id) => { try { await api('/competition-squads/' + id, { method: 'DELETE' }); closeDrawer(); toast('Squad deleted'); VIEWS.competition(); } catch (e) { toast(e.message); } };
+
+/** Player page: the competitions this child is in, with squad, status and fee invoice. */
+function compBox(d) {
+  const list = d.competitions || [];
+  if (!list.length) return '';
+  return `<div class="card" style="padding:14px 16px"><h3 style="font-size:14px;margin-bottom:10px">Competitions</h3>
+    ${list.map((x) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)">
+      <div><a class="lnk2" data-act="compOpen" data-a1="${x.id}">${esc(x.name)}</a> <span class="mini">${esc(x.kindLabel)} · ${esc(x.squad)}${x.note ? ' · ' + esc(x.note) : ''}</span>
+        <div class="mini">${compDates(x)}${x.location ? ' · ' + esc(x.location) : ''}${x.competitionStatus !== 'PLANNED' ? ' · ' + COMP_STATUS[x.competitionStatus][1] : ''}</div></div>
+      <div style="text-align:right"><span class="pill ${ENTRY_STATUS[x.status][0]}">${ENTRY_STATUS[x.status][1]}</span>
+        ${x.invoice ? `<div class="mini"><a class="lnk2 ref2" data-act="showInvoice" data-a1="${x.invoice.id}">${esc(x.invoice.number)}</a> ${esc(x.invoice.status)}</div>` : ''}</div>
+    </div>`).join('')}</div>`;
+}
+
+// The player picker: any age group or training team; children already in this competition are marked.
+const PICK = { squadId: null, f: { search: '', ageGroupId: '', teamId: '', gender: '' }, chosen: new Set(), rows: [] };
+ACT.compPick = (squadId) => {
+  PICK.squadId = squadId; PICK.chosen = new Set();
+  const q = COMP.d.squads.find((x) => x.id === squadId);
+  openDrawer(`Add players — ${q ? q.name : 'squad'}`, `
+    <p class="mini" style="margin-top:0">Pick from any age group or training team. Tick the players, choose their status, and add them.</p>
+    <div class="frm">
+      <div class="full"><label class="lbl" for="pk-s">Name or player no.</label><input class="in" id="pk-s" placeholder="Type to search" value="${esc(PICK.f.search)}"></div>
+      <div><label class="lbl" for="pk-ag">Age group</label><select class="sel" id="pk-ag">${opt('', 'All age groups')}${LK.ageGroups.map((a) => opt(a.id, a.code, PICK.f.ageGroupId === a.id)).join('')}</select></div>
+      <div><label class="lbl" for="pk-tm">Training team</label><select class="sel" id="pk-tm">${opt('', 'All teams')}${LK.teams.map((t) => opt(t.id, t.name, PICK.f.teamId === t.id)).join('')}</select></div>
+      <div><label class="lbl" for="pk-g">Boys / girls</label><select class="sel" id="pk-g">${opt('', 'Both')}${opt('MALE', 'Boys', PICK.f.gender === 'MALE')}${opt('FEMALE', 'Girls', PICK.f.gender === 'FEMALE')}</select></div>
+      <div><label class="lbl" for="pk-st">Add as</label><select class="sel" id="pk-st">${opt('INVITED', 'Invited')}${opt('CONFIRMED', 'Confirmed')}</select></div>
+    </div>
+    <div id="pk-list" style="margin-top:12px"><div class="loading">Loading…</div></div>
+    <div id="pk-err" style="margin-top:8px"></div>
+    <div class="row-end"><button class="btn ghost" data-act="closeDrawer">Close</button><button class="btn" id="pk-go" data-act="compPickGo" disabled>Add 0 players</button></div>`, true);
+  let t = null;
+  const reload = () => { PICK.f = { search: $('pk-s').value.trim(), ageGroupId: $('pk-ag').value, teamId: $('pk-tm').value, gender: $('pk-g').value }; pickLoad(); };
+  $('pk-s').addEventListener('input', () => { clearTimeout(t); t = setTimeout(reload, 300); });
+  ['pk-ag', 'pk-tm', 'pk-g'].forEach((id) => $(id).addEventListener('change', reload));
+  pickLoad();
+};
+async function pickLoad() {
+  const q = new URLSearchParams(Object.entries(PICK.f).filter(([, v]) => v)).toString();
+  try { PICK.rows = await api(`/competitions/${COMP.id}/candidates` + (q ? '?' + q : '')); }
+  catch (e) { $('pk-list').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; return; }
+  pickRender();
+}
+function pickRender() {
+  const rows = PICK.rows;
+  $('pk-list').innerHTML = rows.length ? `<div class="tblwrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th></th><th>Player</th><th>Age group</th><th>Born</th><th>Training team</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr style="${r.inSquad ? 'opacity:.55' : ''}"><td><input type="checkbox" data-pick="${r.id}" ${PICK.chosen.has(r.id) ? 'checked' : ''} ${r.inSquad ? 'disabled' : ''} aria-label="Pick ${esc(r.name)}"></td>
+      <td>${esc(r.name)} <span class="mini ref">${esc(r.reference)}</span>${r.inSquad ? ` <span class="mini">· in ${esc(r.inSquad)}</span>` : ''}</td><td>${esc(r.category || '—')}</td><td class="mini">${r.dob ? dt(r.dob) : '—'}</td><td class="mini">${esc(r.team || '—')}</td></tr>`).join('')}
+    </tbody></table></div>${rows.length >= 300 ? '<div class="mini">Showing the first 300 — narrow the search.</div>' : ''}` : '<div class="mini">No players match.</div>';
+  $('pk-list').querySelectorAll('[data-pick]').forEach((el) => el.addEventListener('change', () => { if (el.checked) PICK.chosen.add(el.dataset.pick); else PICK.chosen.delete(el.dataset.pick); pickCount(); }));
+  pickCount();
+}
+function pickCount() { const n = PICK.chosen.size; const b = $('pk-go'); if (b) { b.disabled = !n; b.textContent = `Add ${n} player${n === 1 ? '' : 's'}`; } }
+ACT.compPickGo = async () => {
+  const ids = [...PICK.chosen]; if (!ids.length) return;
+  $('pk-go').disabled = true;
+  try {
+    await api(`/competition-squads/${PICK.squadId}/players`, { method: 'POST', body: JSON.stringify({ playerIds: ids, status: $('pk-st').value }) });
+    closeDrawer(); toast(`${ids.length} player${ids.length === 1 ? '' : 's'} added`); VIEWS.competition();
+  } catch (e) { $('pk-err').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; $('pk-go').disabled = false; }
+};
+
 const ACTIONS = {
   go, closeDrawer,
   ...ACT,

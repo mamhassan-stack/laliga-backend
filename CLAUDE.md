@@ -28,7 +28,7 @@ npm run build
 DATABASE_URL=postgresql://… DB_SYNCHRONIZE=false node dist/database/migrate.js
 node dist/database/seed.js && node dist/database/seed-academy.js
 npm test                       # unit (135)
-npm run test:e2e               # e2e (178) — needs a seeded DB in DATABASE_URL
+npm run test:e2e               # e2e (180) — needs a seeded DB in DATABASE_URL
 npm run db:migration:check     # fails if entities changed without a migration
 ```
 Test logins on a non-live DB: admin@laligaacademy.local / Admin@12345, sergio@laligaacademy.local / Coach@12345.
@@ -75,6 +75,7 @@ Run the e2e suite on a **fresh, seeded** database (some suites assume the seed's
 | A child's own training days (1×/2× on a team that trains more often) | `player-desk/training-days.ts` (pure + `REGISTER_COUNT_SQL`), `setTrainingDays`, register filter in `attendance.service.ts` |
 | Balance from earlier seasons (one OB-<parent no> per family, statement PDF, no VAT, not season revenue) | `finance/opening-balance.ts`, `opening-balance.service.ts` (`writeOpeningBalance`, used by the importer) |
 | Old-admin traceability | `legacyId` on every imported table (migration `MigrationReadiness`); invoice search accepts INVAB- numbers |
+| Competitions (Mina Cup, Abu Dhabi Cup, Ramadan Cup, trips): squads by hand, players from any age group, Invited/Confirmed/Declined, optional fee invoiced to confirmed players | `src/modules/competitions/`, entities `competition.entities.ts`, UI `VIEWS.competitions` / `VIEWS.competition` in `public/app.js`; permission `competition.view|manage` |
 | Trials & date-of-birth range | `TRIAL_LEVEL`/`TRIAL_WEEKDAYS` in `leads.service.ts`; `birthDateRange` in `people/age-group.util.ts` |
 
 History of every build and decision: `PROGRESS.md`. The Claude Project "LaLiga Backend Enhancement" holds one doc

@@ -7,3 +7,4 @@ export * from './scheduling.entities';
 export * from './finance.entities';
 export * from './misc.entities';
 export * from './inventory.entities';
+export * from './competition.entities';

@@ -29,6 +29,7 @@ import { HealthController } from './health.controller';
 
 import { PlayerDeskModule } from './modules/player-desk/player-desk.module';
 import { AcademyCalendarModule } from './modules/academy-calendar/academy-calendar.module';
+import { CompetitionsModule } from './modules/competitions/competitions.module';
 import { DomainEventsModule } from './common/domain-events';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ParentPortalModule } from './modules/parent-portal/parent-portal.module';
@@ -65,6 +66,7 @@ import { InvoiceBulkModule } from './modules/invoice-bulk/invoice-bulk.module';
     AuditViewModule,
     PlayerDeskModule,
     AcademyCalendarModule,
+    CompetitionsModule,
     DomainEventsModule,
     NotificationsModule,
     ParentPortalModule,

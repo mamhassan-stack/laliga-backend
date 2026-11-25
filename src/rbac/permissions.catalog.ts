@@ -37,6 +37,7 @@ export const MODULE_ACTIONS: Record<string, Action[]> = {
   impersonate: ['create'],
   settings: ['view', 'manage'],
   inventory: ['view', 'create', 'edit'],
+  competition: ['view', 'manage'],
 };
 
 /** Flat list of all permission keys, e.g. ["player.view", "invoice.refund", ...]. */
@@ -72,7 +73,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'team.*', 'coach.*', 'season.*', 'location.*', 'agegroup.*',
       'session.*', 'attendance.*', 'invoice.view', 'invoice.create', 'payment.view',
       'payment.create', 'discount.view', 'evaluation.view', 'document.*',
-      'communication.*', 'report.*', 'audit.view', 'inventory.*',
+      'communication.*', 'report.*', 'audit.view', 'inventory.*', 'competition.*',
     ],
   },
   {
@@ -81,7 +82,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
     permissions: [
       'dashboard.view', 'guardian.view', 'player.view', 'lead.view',
       'invoice.*', 'payment.*', 'refund.create', 'writeoff.create',
-      'discount.*', 'wallet.*', 'report.*', 'communication.view', 'communication.create',
+      'discount.*', 'wallet.*', 'report.*', 'communication.view', 'communication.create', 'competition.view',
     ],
   },
   {
@@ -91,7 +92,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'dashboard.view', 'guardian.view', 'guardian.create', 'guardian.edit',
       'player.*', 'lead.*', 'registration.*', 'team.*', 'coach.*',
       'season.*', 'location.*', 'agegroup.*', 'session.*', 'attendance.*',
-      'document.*', 'communication.*', 'report.view', 'inventory.*',
+      'document.*', 'communication.*', 'report.view', 'inventory.*', 'competition.*',
     ],
   },
   {
@@ -100,7 +101,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
     permissions: [
       'dashboard.view', 'player.view', 'player.edit', 'lead.view',
       'team.*', 'coach.*', 'session.*', 'attendance.*',
-      'evaluation.*', 'report.view', 'communication.view',
+      'evaluation.*', 'report.view', 'communication.view', 'competition.*',
     ],
   },
   {
@@ -110,6 +111,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'dashboard.view', 'player.view', 'team.view', 'session.view', 'lead.view',
       'attendance.view', 'attendance.create', 'attendance.edit',
       'evaluation.view', 'evaluation.create', 'evaluation.edit',
+      'competition.view', 'competition.manage',
     ],
   },
   {
@@ -119,7 +121,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'dashboard.view', 'guardian.view', 'guardian.create', 'player.view',
       'player.create', 'lead.*', 'registration.*', 'session.view',
       'invoice.view', 'invoice.create', 'payment.view', 'payment.create',
-      'communication.view', 'communication.create', 'report.view',
+      'communication.view', 'communication.create', 'report.view', 'competition.view',
     ],
   },
 ];
