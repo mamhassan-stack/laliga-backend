@@ -248,7 +248,7 @@
     handoffWords: {
       en: ['prorated', 'prorata', 'pro rata', 'pro-rata', 'mid-term', 'mid term', 'midterm', 'remaining sessions',
         'instalment', 'instalments', 'installment', 'installments', 'split payment', 'discount', 'discounts', 'refund',
-        'cancel', 'cancellation', 'invoice', 'my payment', 'paid', 'complaint', 'complain', 'my son', 'my daughter\'s account',
+        'cancel', 'cancellation', 'invoice', 'my payment', 'paid', 'complaint', 'complain',
         'my account', 'absence', 'absent', 'balance', 'outstanding'],
       ar: ['بالتناسب', 'منتصف الفصل', 'الحصص المتبقيه', 'قسط', 'اقساط', 'تقسيط', 'خصم', 'استرجاع', 'استرداد', 'الغاء',
         'فاتوره', 'دفعت', 'شكوى', 'غياب', 'الرصيد', 'المتبقي']
