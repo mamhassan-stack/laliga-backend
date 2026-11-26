@@ -65,7 +65,7 @@
     '@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}',
     '@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}',
     '@media (max-width:480px){.root{bottom:14px;right:14px}.root.left,[dir=rtl].root{left:14px}',
-    ' .win{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0}.open .launch,.open .teaser{display:none}}',
+    ' .win{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0}.open .launch,.open .teaser{display:none}.input input{font-size:16px}}',
     '@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}'
   ].join('\n');
 })(typeof self !== 'undefined' ? self : this);

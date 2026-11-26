@@ -241,11 +241,12 @@
   }
 
   function hideTeaser() { teaser.hidden = true; save(TEASER_KEY, '1'); }
-  function open() {
+  function open(restoring) {
     state.open = true; persist(); hideTeaser();
     win.hidden = false; root.classList.add('open'); launch.setAttribute('aria-expanded', 'true');
     greet(); renderAll();
-    setTimeout(function () { input.focus(); }, 30);
+    // Reopened by a page change: show it, but don't grab focus (and the phone keyboard).
+    if (restoring !== true) setTimeout(function () { input.focus(); }, 30);
   }
   function close() {
     state.open = false; persist();
@@ -276,7 +277,10 @@
   // ---- start ------------------------------------------------------------------------
   function ready() {
     applyLang();
-    if (state.open) open();
+    // A chat left open stays open on the next page on a computer; on a phone (full screen) it waits for a tap.
+    var phone = window.matchMedia && window.matchMedia('(max-width: 480px)').matches;
+    if (state.open && !phone) open(true);
+    else if (state.open) { state.open = false; persist(); }
     if (!load(TEASER_KEY)) setTimeout(function () { if (win.hidden && !load(TEASER_KEY) && K) { teaser.hidden = false; save(TEASER_KEY, '1'); } }, 8000);
   }
   function mount() { (document.body || document.documentElement).appendChild(host); }

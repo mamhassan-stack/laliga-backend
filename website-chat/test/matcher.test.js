@@ -115,3 +115,77 @@ test('Arabic price line uses the Arabic comma', () => {
   const t = M.answer('كم سعر الموسم الكامل للتطوير مواليد ٢٠١٥', null, K).text;
   assert.ok(t.split('\n')[0].includes('، الموسم الكامل'), t);
 });
+
+// ---- final review fixes -----------------------------------------------------------
+const ids = (q) => M.answer(q, null, K).id;
+
+test('C1: start-date / remaining / mid-term fee questions never get a figure', () => {
+  const qs = ['price for the remainder of term 2 u12 development', 'pro-rated fee for term 2 u12 development', 'prorate u12 fees',
+    'كم الرسوم للحصص الباقية من الفصل الثاني تحت ١٢ تطوير', 'how much for the rest of term u12', 'fees for remaining term u12',
+    'we missed 3 weeks how much u12', 'partial term fees u12', 'fees u12 half term', 'how much u12 half season', 'fees u12 second half',
+    'fees 2015 joining halfway', 'fees 2015 joining midway', 'late joining price u12', 'fees after 2 weeks u12',
+    'how much for U12 for the last 4 weeks', 'price for 5 weeks u12', 'how much after the winter break u12', 'fees u12 after christmas',
+    'fees u12 this week', 'fees u12 later in the term', 'fees u12 coming soon', 'fees u12 jan', 'fees u12 feb', 'fees u12 sept',
+    'fees u12 in july', 'fees u12 in august', 'cost for 2015 dev if we come in Feb', 'fees U12 development term 2 jan',
+    'born 2015 begins term 2 cost', 'كم رسوم نص الفصل تحت ١٢', 'كم الرسوم لباقي الفصل تحت ١٢', 'السعر لبقية الفصل مواليد 2015',
+    'كم الرسوم بعد العطلة تحت ١٢', 'كم السعر من الاسبوع الجاي تحت ١٢', 'كم السعر من الشهر الجاي مواليد ٢٠١٥'];
+  for (const q of qs) {
+    const r = M.answer(q, null, K);
+    assert.ok(['handoff', 'fees-handoff'].includes(r.id), q + ' → ' + r.id);
+    assert.ok(noFigure(r.text), q);
+  }
+});
+
+test('I1: options not on the fees page get no figure', () => {
+  for (const q of ['fees u12 one day', 'كم سعر يوم في الاسبوع تحت ١٠', 'fees u12 3 days a week development', 'how much hpc u12 2 days',
+    'fees for 2015 born, 2 days a week advanced', 'monthly fees u12', 'price per session u10', 'كم الرسوم شهريا تحت ١٠']) {
+    const r = M.answer(q, null, K);
+    assert.ok(['handoff', 'fees-handoff'].includes(r.id), q + ' → ' + r.id);
+    assert.ok(noFigure(r.text), q);
+  }
+});
+
+test('I2: instalments, offers and siblings in a fee question go to the team', () => {
+  for (const q of ['pay in 2 parts u12 fees', 'fees u12 offer', 'fees u12 promo code', 'early bird fees u12', 'any offers u12 fees',
+    'how much for siblings u12', 'two kids u12 and u10 how much', 'price for brothers u12']) {
+    const r = M.answer(q, null, K);
+    assert.equal(r.id, 'handoff', q);
+    assert.ok(noFigure(r.text), q);
+  }
+  assert.equal(ids('can siblings come to the trial together?'), 'siblings');
+});
+
+test('I3: "how much" / "كم" about time, age or numbers is not a fee question', () => {
+  for (const q of ['كم عمر ابني', 'كم حصة في الاسبوع', 'كم مدة التدريب', 'كم عدد اللاعبين', 'how much training per week',
+    'how much time is a session']) {
+    assert.ok(!/^fees/.test(ids(q)), q + ' → ' + ids(q));
+  }
+});
+
+test('I4: the price of kit, competitions, camps and the trial answers that thing', () => {
+  assert.equal(ids('how much is the kit'), 'kits');
+  assert.equal(ids('kit price'), 'kits');
+  assert.equal(ids('price of the uniform'), 'kits');
+  assert.equal(ids('كم سعر الطقم'), 'kits');
+  assert.equal(ids('how much is the mina cup'), 'competitions');
+  assert.equal(ids('how much is the trip to spain'), 'competitions');
+  assert.equal(ids('how much is the summer camp'), 'camps');
+  assert.equal(ids('how much is the man city league'), 'competitions');
+  assert.equal(ids('how much is the free trial'), 'trial');
+  assert.equal(ids('trial price u12'), 'trial');
+});
+
+test('I5: plain fee questions are not handed off by ordinary words', () => {
+  for (const q of ['may I know the fees for u12', 'fees from u12 development', 'what are the fees for children from 2015',
+    'how much is development for kids now', 'كم رسوم الانضمام تحت ١٢']) {
+    assert.ok(/^fees/.test(ids(q)), q + ' → ' + ids(q));
+  }
+});
+
+test('I6: a price question that mentions joining gets the price, with the trial button', () => {
+  for (const q of ['how much to join u12', 'fees to register u12']) {
+    const r = M.answer(q, null, K);
+    assert.equal(r.id, 'fees-table', q);
+    assert.ok(r.buttons.some((b) => b.action === 'trial'), q);
+  }
+});

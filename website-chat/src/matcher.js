@@ -81,18 +81,52 @@
     return n;
   }
   function anyHit(text, words) { return hits(text, words.en.concat(words.ar)) > 0; }
+  // Whole-word match in both languages (Arabic prefixes allowed, no suffix): "الان" must not match "الانضمام".
+  function strictHit(text, list) {
+    for (var i = 0; i < list.length; i++) {
+      var k = normalise(list[i]);
+      var re = /[؀-ۿ]/.test(k) ? new RegExp('(?:^|\\s)' + AR_PREFIX + esc(k) + '(?=\\s|$)') : kwRegex(k);
+      if (re.test(text)) return true;
+    }
+    return false;
+  }
 
-  var START_WORDS = ['start', 'starting', 'starts', 'begin', 'beginning', 'now', 'next week', 'next month', 'from',
-    'january', 'february', 'march', 'april', 'may', 'june', 'september', 'october', 'november', 'december',
-    'بدا', 'نبدا', 'بدانا', 'يبدا', 'الان', 'الشهر القادم', 'الاسبوع القادم', 'يناير', 'فبراير', 'مارس', 'ابريل',
-    'مايو', 'يونيو', 'سبتمبر', 'اكتوبر', 'نوفمبر', 'ديسمبر'];
-  var ONCE_WORDS = ['1x', 'once a week', 'one session', '1 session', 'one day a week', '1 day a week', 'once',
-    'مره في الاسبوع', 'مره واحده', 'حصه واحده', 'يوم واحد'];
+  // A fee question that mentions WHEN the child would start, or only PART of a term, is a prorated question:
+  // the team answers it, never the chat. Matched on word stems so close phrasings are caught too.
+  var TIMING_EN = /(?:^|[^\p{L}\p{N}])(?:start\w*|begin\w*|late|later|remain\w*|rest of|left in|left of|miss\w*|partial\w*|half\w*|midway|mid term|midterm|mid season|pro ?rat\w*|weeks?|after|next|this month|coming|soon|today|tomorrow|christmas|jan|january|feb|february|mar|march|apr|april|in may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)(?=$|[^\p{L}\p{N}])/u;
+  var TIMING_AR = ['باقي', 'باقيه', 'بقيه', 'متبقي', 'متبقيه', 'نص', 'نصف', 'الجاي', 'القادم', 'القادمه', 'بعد', 'عطله',
+    'اجازه', 'بدا', 'نبدا', 'يبدا', 'بدانا', 'الان', 'متاخر', 'متاخرا', 'فات', 'فاتت', 'فاته', 'اسبوع', 'اسابيع',
+    'يناير', 'فبراير', 'مارس', 'ابريل', 'مايو', 'يونيو', 'يوليو', 'اغسطس', 'سبتمبر', 'اكتوبر', 'نوفمبر', 'ديسمبر'];
+  // "a week" / "في الاسبوع" are about how often, not when — removed before looking for timing words.
+  function stripFrequency(s) {
+    return s.replace(/(?:^|\s)(?:a|per|each|every|in a|times a|days a) week(?=\s|$)/g, ' ')
+      .replace(/(?:^|\s)(?:في|ب|بال)\s?ال?اسبوع(?=\s|$)/g, ' ');
+  }
+  function mentionsTiming(s) { var t = stripFrequency(s); return TIMING_EN.test(t) || strictHit(t, TIMING_AR); }
+
+  // In a fee question these are the team's to answer (discount amounts, instalment splits, offers).
+  var FEE_HANDOFF = ['parts', 'split', 'offer', 'offers', 'promo', 'promo code', 'voucher', 'coupon', 'early bird',
+    'sibling', 'siblings', 'brother', 'brothers', 'sister', 'sisters', 'two kids', '2 kids', 'two children', '2 children',
+    'عرض', 'عروض', 'كوبون', 'اخوه', 'اخوان', 'اخ', 'اخت', 'طفلين', 'ولدين'];
+  // "how much" / "كم" alone ask about money only when nothing else is being counted.
+  var FEE_WEAK = ['how much', 'كم'];
+  var NON_MONEY = ['time', 'training', 'session', 'sessions', 'long', 'players', 'minutes', 'hours', 'days', 'age', 'old',
+    'عمر', 'حصه', 'حصص', 'مده', 'عدد', 'دقيقه', 'دقائق', 'ساعه', 'ايام', 'لاعب', 'لاعبين'];
+  var PERIOD_WORDS = ['monthly', 'per month', 'a month', 'per session', 'each session', 'per class', 'per lesson', 'per day',
+    'شهري', 'شهريا', 'بالشهر', 'للحصه', 'الحصه الواحده', 'باليوم'];
+  var ONCE_WORDS = ['1x', 'once a week', 'one session', '1 session', 'one day', '1 day', 'once',
+    'مره في الاسبوع', 'مره واحده', 'حصه واحده', 'يوم واحد', 'يوم'];
   var GIRL_WORDS = ['girl', 'girls', 'daughter', 'بنت', 'بنات', 'ابنتي'];
-  var DEV_WORDS = ['development', 'dev', 'beginner', 'beginners', '2x', 'twice', '2 times', 'تطوير'];
-  var ADV_WORDS = ['advanced', 'hpc', 'high performance', 'elite', '3x', '3 times', 'three times', '3 sessions',
-    'متقدم', 'الاداء العالي', 'نخبه'];
-  var TWICE_WORDS = ['2x', 'twice', '2 times', '2 sessions', 'two sessions', 'مرتين'];
+  var DEV_WORDS = ['development', 'dev', 'beginner', 'beginners', 'تطوير'];
+  var ADV_WORDS = ['advanced', 'hpc', 'high performance', 'elite', 'متقدم', 'الاداء العالي', 'نخبه'];
+  var TWICE_WORDS = ['2x', 'twice', '2 times', '2 sessions', 'two sessions', '2 days', 'two days', 'مرتين', 'يومين'];
+  var THRICE_WORDS = ['3x', '3 times', 'three times', '3 sessions', 'three sessions', '3 days', 'three days',
+    'ثلاث مرات', '3 مرات', 'ثلاث ايام', '3 ايام', 'ثلاثه ايام'];
+  var KIT_WORDS = ['kit', 'kits', 'uniform', 'jersey', 'shirt', 'puma', 'الطقم', 'طقم', 'الزي', 'قميص'];
+  var COMP_WORDS = ['competition', 'league', 'cup', 'tournament', 'trip', 'abroad', 'spain', 'mina', 'man city',
+    'بطوله', 'دوري', 'كاس', 'رحله', 'اسبانيا'];
+  var CAMP_WORDS = ['camp', 'camps', 'معسكر', 'المعسكر'];
+  var TRIAL_ITEM_WORDS = ['trial', 'free trial', 'تجربه', 'تجريبيه', 'تجريبي'];
   var TERM_PATTERNS = [
     ['t12', /terms? (?:1|one) (?:and )?2|1 2 terms?|الفصلين ال?اول و ?ال?ثاني|الفصل ال?اول و ?ال?ثاني/],
     ['t23', /terms? (?:2|two) (?:and )?3|2 3 terms?|الفصلين ال?ثاني و ?ال?ثالث|الفصل ال?ثاني و ?ال?ثالث/],
@@ -152,14 +186,24 @@
     var c = K.copy[lang];
     var tail = '\n\n' + c.prorationNote;
     var feeBtns = ['whatsapp', 'trial', 'fees-page'];
-    if (hits(text, ONCE_WORDS)) return reply(K, lang, 'fees-handoff', c.feesHandoff, ['whatsapp', 'fees-page']);
+    var handOff = function () { return reply(K, lang, 'fees-handoff', c.feesHandoff, ['whatsapp', 'fees-page']); };
+    // The price of something other than the training fee: answer about that thing.
+    if (strictHit(text, TRIAL_ITEM_WORDS)) return answerTopic('trial', lang, K);
+    if (strictHit(text, KIT_WORDS)) return answerTopic('kits', lang, K);
+    if (strictHit(text, CAMP_WORDS)) return answerTopic('camps', lang, K);
+    if (strictHit(text, COMP_WORDS)) return answerTopic('competitions', lang, K);
+    var freq = stripFrequency(text);
+    if (strictHit(text, PERIOD_WORDS) || strictHit(freq, ONCE_WORDS)) return handOff();
     if (hits(text, GIRL_WORDS)) {
       return reply(K, lang, 'girls-fees', c.girlsIntro + '\n' + rowLines(K, lang, K.prices.girls2x) + '\n\n' + c.girlsNote + tail, feeBtns);
     }
     var band = findBand(text, K);
     if (band && band.outside) return reply(K, lang, 'which-team', band.outside === 'young' ? c.tooYoung : c.tooOld, ['whatsapp']);
     var dev = hits(text, DEV_WORDS) > 0, adv = hits(text, ADV_WORDS) > 0;
-    if (adv && hits(text, TWICE_WORDS)) return reply(K, lang, 'fees-handoff', c.feesHandoff, ['whatsapp', 'fees-page']);
+    var twice = strictHit(text, TWICE_WORDS), thrice = strictHit(text, THRICE_WORDS);
+    // The fees page has Development at 2× and Advanced/HPC at 3× only; any other mix is the team's to price.
+    if ((adv && twice) || (dev && thrice) || (twice && thrice)) return handOff();
+    if (!dev && !adv) { dev = twice; adv = thrice; }
     var prog = dev && !adv ? 'dev' : adv && !dev ? 'adv' : null;
     var code = band && band.code;
     if (!code) {
@@ -213,10 +257,15 @@
     var s = normalise(raw);
     if (!s) return reply(K, L, 'empty', c.greeting, quick(K));
     var isFee = anyHit(s, K.feeWords);
-    if (anyHit(s, K.handoffWords) || (isFee && hits(s, START_WORDS))) {
+    if (!isFee && strictHit(s, FEE_WEAK)) {
+      var aboutSomething = findBand(s, K) || hits(s, DEV_WORDS) || hits(s, ADV_WORDS);
+      isFee = !strictHit(s, NON_MONEY) || !!aboutSomething;
+    }
+    if (anyHit(s, K.handoffWords) || (isFee && (mentionsTiming(s) || strictHit(s, FEE_HANDOFF)))) {
       return reply(K, L, 'handoff', c.handoffAnswer, ['whatsapp', 'trial']);
     }
-    if (anyHit(s, K.trialWords)) return reply(K, L, 'trial', c.trialAnswer, ['whatsapp', 'trial']);
+    // A price question that mentions joining is answered with the price (its buttons include the trial form).
+    if (!isFee && anyHit(s, K.trialWords)) return reply(K, L, 'trial', c.trialAnswer, ['whatsapp', 'trial']);
     if (isFee) return feesAnswer(s, L, K);
     var birth = parseBirthYear(s);
     if (birth) return whichTeam(birth, L, K);

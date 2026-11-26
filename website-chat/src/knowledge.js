@@ -148,8 +148,8 @@
       'موسم 2026-27:\n**الفصل الأول:** حتى الجمعة 11 ديسمبر 2026 (15 أسبوعاً)، ثم إجازة الشتاء.\n**الفصل الثاني:** الاثنين 4 يناير – الجمعة 5 مارس 2027 (9 أسابيع). في رمضان يتقدم موعد التدريب ويؤكد المدربون المواعيد.\n**الفصل الثالث:** الاثنين 15 مارس – الجمعة 28 مايو 2027 (10 أسابيع)، مع إجازة الربيع 5–9 أبريل.\nيمكن الانضمام في منتصف الفصل — والفريق يشرح الرسوم.',
       ['fees', 'times']),
     T('fees', { en: 'Fees', ar: 'الرسوم' },
-      ['fees', 'fee', 'price', 'prices', 'cost', 'how much', 'aed', 'dirham', 'pricing'],
-      ['الرسوم', 'رسوم', 'السعر', 'الاسعار', 'كم', 'التكلفه', 'درهم'],
+      ['fees', 'fee', 'price', 'prices', 'cost', 'aed', 'dirham', 'pricing'],
+      ['الرسوم', 'رسوم', 'السعر', 'الاسعار', 'التكلفه', 'درهم'],
       'Our fees depend on the age group, the programme and the term option. Tell me your child\'s age group or birth year and I\'ll show the prices, or see the full list on the fees page.',
       'تعتمد الرسوم على الفئة العمرية والبرنامج وخيار الفصل. أخبرني بالفئة العمرية أو سنة الميلاد لأعرض الأسعار، أو اطلع على القائمة كاملة في صفحة الرسوم.',
       ['fees-page', 'kits', 'which-team']),
@@ -259,8 +259,9 @@
       ar: ['احجز', 'حجز', 'اسجل', 'تسجيل', 'انضم', 'الانضمام', 'اشترك', 'اشتراك']
     },
     feeWords: {
-      en: ['fee', 'fees', 'price', 'prices', 'cost', 'costs', 'how much', 'aed', 'dirham', 'dirhams', 'pricing', 'rate'],
-      ar: ['رسوم', 'الرسوم', 'سعر', 'السعر', 'الاسعار', 'كم', 'تكلفه', 'التكلفه', 'درهم']
+      // "how much" and "كم" on their own are handled in matcher.js (they may ask about time or age, not money).
+      en: ['fee', 'fees', 'price', 'prices', 'cost', 'costs', 'aed', 'dirham', 'dirhams', 'pricing', 'rate'],
+      ar: ['رسوم', 'الرسوم', 'سعر', 'السعر', 'الاسعار', 'تكلفه', 'التكلفه', 'درهم', 'بكم']
     },
     ageGroups: [
       { code: 'U6', from: '2021-01', to: '2022-06' },
