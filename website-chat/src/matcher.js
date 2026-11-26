@@ -173,7 +173,7 @@
       if (!aed) return reply(K, lang, 'fees-handoff', c.feesHandoff, ['whatsapp', 'fees-page']);
       if (term) {
         var idx = K.prices.termOptions.indexOf(term);
-        return reply(K, lang, 'fees-exact', code + ' ' + progLabel(K, lang, prog) + ', ' + c.termNames[idx] + ': **' + money(aed[idx]) + '**' + tail, feeBtns);
+        return reply(K, lang, 'fees-exact', code + ' ' + progLabel(K, lang, prog) + (lang === 'ar' ? '، ' : ', ') + c.termNames[idx] + ': **' + money(aed[idx]) + '**' + tail, feeBtns);
       }
       return reply(K, lang, 'fees-table', c.priceIntro + '\n**' + code + ' ' + progLabel(K, lang, prog) + '**\n' + rowLines(K, lang, aed) +
         '\n\n' + c.kitsLine + '\n' + K.contact.feesUrl + tail, feeBtns);

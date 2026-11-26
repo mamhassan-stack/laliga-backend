@@ -10,3 +10,4 @@ laliga-mail.env
 .env.local
 .superpowers/
 .worktrees/
+website-chat/dist/

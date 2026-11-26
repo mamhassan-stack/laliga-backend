@@ -110,3 +110,8 @@ test('answerTopic gives the chosen language and labelled buttons', () => {
 test('the lang argument overrides detection', () => {
   assert.equal(M.answer('where do you train?', 'ar', K).lang, 'ar');
 });
+
+test('Arabic price line uses the Arabic comma', () => {
+  const t = M.answer('كم سعر الموسم الكامل للتطوير مواليد ٢٠١٥', null, K).text;
+  assert.ok(t.split('\n')[0].includes('، الموسم الكامل'), t);
+});
