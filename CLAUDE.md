@@ -77,6 +77,7 @@ Run the e2e suite on a **fresh, seeded** database (some suites assume the seed's
 | Old-admin traceability | `legacyId` on every imported table (migration `MigrationReadiness`); invoice search accepts INVAB- numbers |
 | Competitions (Mina Cup, Abu Dhabi Cup, Ramadan Cup, trips): squads by hand, players from any age group, Invited/Confirmed/Declined, optional fee invoiced to confirmed players | `src/modules/competitions/`, entities `competition.entities.ts`, UI `VIEWS.competitions` / `VIEWS.competition` in `public/app.js`; permission `competition.view|manage` |
 | Trials & date-of-birth range | `TRIAL_LEVEL`/`TRIAL_WEEKDAYS` in `leads.service.ts`; `birthDateRange` in `people/age-group.util.ts` |
+| Website chat for the public site (frontend only, EN/AR, fees-page prices, hand-off to WhatsApp / trial pop-up) | `website-chat/` (`src/knowledge.js` = answers + prices, `src/matcher.js`, `src/widget.js`), `node website-chat/build.js`, tests `node --test "website-chat/test/*.test.js"`, spec `docs/superpowers/specs/2026-11-26-website-chat-design.md` |
 
 History of every build and decision: `PROGRESS.md`. The Claude Project "LaLiga Backend Enhancement" holds one doc
 per build and the go-live plan ("LaLiga — go-live and Term 2 cutover plan").

@@ -5,6 +5,8 @@
  *   data-trial-url  fallback link for "Book a free trial"
  *   data-fonts      folder URL holding the LALIGA .otf files (as named in the LaLiga fonts zip); omitted = Arial
  *   data-position   "right" (default) or "left"
+ *   data-bottom     distance of the button from the bottom of the screen in px (default 20), e.g. to sit above
+ *                   a floating WhatsApp button
  *   data-lang       "en" or "ar" (default: the page's <html lang>)
  *   data-knowledge  URL of laliga-chat-knowledge.js (default: next to this script)
  *   data-logo       URL of the logo (default: logo-on-light.png next to this script)
@@ -26,6 +28,7 @@
     trialUrl: ds.trialUrl || '',
     fonts: ds.fonts || '',
     position: ds.position === 'left' ? 'left' : 'right',
+    bottom: Math.max(0, Math.min(400, parseInt(ds.bottom, 10) || 20)),
     lang: ds.lang === 'ar' || ds.lang === 'en' ? ds.lang : (/^ar/i.test(document.documentElement.lang || '') ? 'ar' : 'en'),
     knowledge: ds.knowledge || base + 'laliga-chat-knowledge.js',
     logo: ds.logo || base + 'logo-on-light.png'
@@ -51,14 +54,16 @@
   // ---- fonts on the page (unique family names, no effect on the site) ------------
   if (cfg.fonts) {
     var f = cfg.fonts.replace(/\/?$/, '/');
-    var face = function (fam, file, w) {
-      return '@font-face{font-family:"' + fam + '";src:url("' + f + file + '") format("opentype");font-weight:' + w + ';font-display:swap}';
+    // Sites keep the LALIGA fonts as .woff2, .woff or .otf; the browser takes the first file that loads.
+    var face = function (fam, name, w) {
+      return '@font-face{font-family:"' + fam + '";src:url("' + f + name + '.woff2") format("woff2"),url("' + f + name +
+        '.woff") format("woff"),url("' + f + name + '.otf") format("opentype");font-weight:' + w + ';font-display:swap}';
     };
     var st = document.createElement('style');
     st.setAttribute('data-laliga-chat', 'fonts');
-    st.textContent = face('LaLigaChat Headline Wide', 'LALIGAHeadline-WideBold.otf', 700) +
-      face('LaLigaChat Headline', 'LALIGAHeadline-StdBold.otf', 700) +
-      face('LaLigaChat Text', 'LALIGAText-Regular.otf', 400) + face('LaLigaChat Text', 'LALIGAText-Bold.otf', 700);
+    st.textContent = face('LaLigaChat Headline Wide', 'LALIGAHeadline-WideBold', 700) +
+      face('LaLigaChat Headline', 'LALIGAHeadline-StdBold', 700) +
+      face('LaLigaChat Text', 'LALIGAText-Regular', 400) + face('LaLigaChat Text', 'LALIGAText-Bold', 700);
     document.head.appendChild(st);
   }
 
@@ -86,6 +91,7 @@
   shadow.appendChild(styleEl);
 
   var root = el('div', 'root' + (cfg.position === 'left' ? ' left' : ''));
+  if (cfg.bottom !== 20) root.style.bottom = cfg.bottom + 'px';
   var teaser = el('div', 'teaser', { role: 'status' }); teaser.hidden = true;
   var teaserText = el('span');
   var teaserX = el('button', 'x', { type: 'button' }); teaserX.textContent = '×';
