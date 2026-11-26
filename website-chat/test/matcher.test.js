@@ -138,7 +138,7 @@ test('C1: start-date / remaining / mid-term fee questions never get a figure', (
 
 test('I1: options not on the fees page get no figure', () => {
   for (const q of ['fees u12 one day', 'كم سعر يوم في الاسبوع تحت ١٠', 'fees u12 3 days a week development', 'how much hpc u12 2 days',
-    'fees for 2015 born, 2 days a week advanced', 'monthly fees u12', 'price per session u10', 'كم الرسوم شهريا تحت ١٠']) {
+    'fees for 2015 born, 2 days a week advanced', 'price per session u10']) {
     const r = M.answer(q, null, K);
     assert.ok(['handoff', 'fees-handoff'].includes(r.id), q + ' → ' + r.id);
     assert.ok(noFigure(r.text), q);
@@ -188,4 +188,29 @@ test('I6: a price question that mentions joining gets the price, with the trial 
     assert.equal(r.id, 'fees-table', q);
     assert.ok(r.buttons.some((b) => b.action === 'trial'), q);
   }
+});
+
+test('Karim 26 Nov: monthly fee questions say fees are per term, no figure', () => {
+  for (const q of ['monthly fees u12', 'can I pay monthly?', 'كم الرسوم شهريا تحت ١٠']) {
+    const r = M.answer(q, null, K);
+    assert.equal(r.id, 'fees-monthly', q + ' → ' + r.id);
+    assert.ok(r.text === K.copy[r.lang].monthlyAnswer, q);
+    assert.ok(r.buttons.some((b) => b.action === 'link'), q);
+  }
+});
+
+test('Karim 26 Nov: corrected answers', () => {
+  const t = (id, l) => K.topics.find((x) => x.id === id).answer[l];
+  assert.ok(/technical/.test(t('programmes', 'en')) && /tactical/.test(t('programmes', 'en')));
+  assert.ok(!/filming|flu/i.test(t('rules', 'en')) && /make-up/.test(t('rules', 'en')));
+  assert.ok(!/office/.test(t('reports', 'en')) && /by email/.test(t('reports', 'en')));
+  assert.ok(/payment link/.test(t('online-payment', 'en')) && !/coming soon/i.test(t('online-payment', 'en')));
+  assert.ok(/availability/.test(t('terms', 'en')));
+  for (const id of ['venue', 'times']) assert.ok(t(id, 'ar').includes('ACTIVE Al Maryah Island') && !t(id, 'ar').includes('جزيرة الماريه'), id);
+  assert.equal(K.copy.en.status, 'Answers in English or Arabic, at any time');
+  assert.equal(K.copy.ar.status, 'نجيب بالعربية أو الانجليزية، في أي وقت');
+});
+
+test('payment questions reach the paying-online answer', () => {
+  for (const q of ['how can I pay', 'can I pay by card?', 'كيف ادفع']) assert.equal(M.answer(q, null, K).id, 'online-payment', q);
 });

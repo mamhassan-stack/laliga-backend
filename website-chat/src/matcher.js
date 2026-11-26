@@ -112,8 +112,11 @@
   var FEE_WEAK = ['how much', 'كم'];
   var NON_MONEY = ['time', 'training', 'session', 'sessions', 'long', 'players', 'minutes', 'hours', 'days', 'age', 'old',
     'عمر', 'حصه', 'حصص', 'مده', 'عدد', 'دقيقه', 'دقائق', 'ساعه', 'ايام', 'لاعب', 'لاعبين'];
-  var PERIOD_WORDS = ['monthly', 'per month', 'a month', 'per session', 'each session', 'per class', 'per lesson', 'per day',
-    'شهري', 'شهريا', 'بالشهر', 'للحصه', 'الحصه الواحده', 'باليوم'];
+  // Karim (26 Nov): there are no monthly payments — fees are per term. Per-session prices are the team's to give.
+  var MONTHLY_WORDS = ['monthly', 'per month', 'a month', 'each month', 'every month', 'month by month',
+    'شهري', 'شهريا', 'بالشهر', 'كل شهر', 'شهريه'];
+  var PERIOD_WORDS = ['per session', 'each session', 'per class', 'per lesson', 'per day',
+    'للحصه', 'الحصه الواحده', 'باليوم'];
   var ONCE_WORDS = ['1x', 'once a week', 'one session', '1 session', 'one day', '1 day', 'once',
     'مره في الاسبوع', 'مره واحده', 'حصه واحده', 'يوم واحد', 'يوم'];
   var GIRL_WORDS = ['girl', 'girls', 'daughter', 'بنت', 'بنات', 'ابنتي'];
@@ -264,6 +267,7 @@
     if (anyHit(s, K.handoffWords) || (isFee && (mentionsTiming(s) || strictHit(s, FEE_HANDOFF)))) {
       return reply(K, L, 'handoff', c.handoffAnswer, ['whatsapp', 'trial']);
     }
+    if (strictHit(s, MONTHLY_WORDS)) return reply(K, L, 'fees-monthly', c.monthlyAnswer, ['fees-page', 'whatsapp']);
     // A price question that mentions joining is answered with the price (its buttons include the trial form).
     if (!isFee && anyHit(s, K.trialWords)) return reply(K, L, 'trial', c.trialAnswer, ['whatsapp', 'trial']);
     if (isFee) return feesAnswer(s, L, K);

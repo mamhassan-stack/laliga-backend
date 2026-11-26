@@ -8,7 +8,7 @@ const REQUIRED_TOPICS = ['about', 'programmes', 'development', 'advanced', 'hpc'
   'reports', 'online-payment', 'coaches', 'contact', 'trial'];
 const COPY_KEYS = ['title', 'status', 'placeholder', 'teaser', 'greeting', 'notSure', 'prorationNote', 'trialAnswer',
   'handoffAnswer', 'btnWhatsapp', 'btnTrial', 'btnFeesPage', 'girlsNote', 'tooYoung', 'tooOld', 'coachConfirms',
-  'born2012', 'feesHandoff'];
+  'born2012', 'feesHandoff', 'monthlyAnswer'];
 
 test('every topic has en and ar answers and keywords', () => {
   for (const t of K.topics) {
