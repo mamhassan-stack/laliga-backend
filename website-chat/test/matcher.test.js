@@ -214,3 +214,9 @@ test('Karim 26 Nov: corrected answers', () => {
 test('payment questions reach the paying-online answer', () => {
   for (const q of ['how can I pay', 'can I pay by card?', 'كيف ادفع']) assert.equal(M.answer(q, null, K).id, 'online-payment', q);
 });
+
+test('Karim 26 Nov (2nd pass): Development is about developing skills, not playing for fun', () => {
+  const d = K.topics.find((x) => x.id === 'development');
+  assert.ok(!/for fun/i.test(d.answer.en) && /develop their skills/.test(d.answer.en));
+  assert.ok(!d.answer.ar.includes('للاستمتاع') && d.answer.ar.includes('تطوير مهاراتهم'));
+});
