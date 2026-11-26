@@ -220,3 +220,8 @@ test('Karim 26 Nov (2nd pass): Development is about developing skills, not playi
   assert.ok(!/for fun/i.test(d.answer.en) && /develop their skills/.test(d.answer.en));
   assert.ok(!d.answer.ar.includes('للاستمتاع') && d.answer.ar.includes('تطوير مهاراتهم'));
 });
+
+test('Karim 26 Nov: no motto in the About answer', () => {
+  const a = K.topics.find((x) => x.id === 'about').answer;
+  assert.ok(!/motto|good people/i.test(a.en) && !a.ar.includes('شعارنا'));
+});
