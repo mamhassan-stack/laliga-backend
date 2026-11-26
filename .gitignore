@@ -8,5 +8,5 @@ coverage/
 laliga-mail.env
 *.pem
 .env.local
-.superpowers/brainstorm/
+.superpowers/
 .worktrees/
