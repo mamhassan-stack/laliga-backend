@@ -3,6 +3,24 @@
 Claude Code reads this file first. It is the hand-over from the Cowork sessions (builds 1–14, Aug–Oct 2026).
 Owner: **Karim Issa ("Kimo")**, Operations Manager, karim@inspirat.us. Second super admin: Michel (michel@inspirat.us).
 
+## Hand-over to Mahmoud (30 Nov 2026), read this first
+From 30 Nov 2026 **Mahmoud** (academy management, author of the Management hub) continues development; Karim has
+handed over. Karim's decisions stand until Mahmoud changes them. Where the rules below say "Karim" (rules 4–6:
+passwords typed by the account owner, deletions, prices / policy / wording parents see), read "Mahmoud".
+
+Karim's hand-over package (`laliga-handover-mahmoud`) holds the development chats (resumable in Claude Code), Claude's
+notes, this repository's full history, the old-admin exports and the source documents. Its
+**`DECISIONS-AND-SUPERSEDED.md` wins over older statements in this file**:
+- **The production code is the developer's separate repository** on his own server (seen 30 Oct:
+  admin.laligaacademyabudhabi.com), where he moved the old admin's data in Oct. It has screens this repo lacks:
+  Training hours, Instalment policy, Coach attendance. Work done here goes to him as a commit or patch. The Vercel
+  `laliga-backend` below holds test data only, so "Where we stopped (10 Oct)" is out of date on what is live.
+- GitHub: `main` = 19 Oct. Branch `management-hub` has Competitions, the website chat and the Management hub
+  (a4c96fa). The developer deploys only a4c96fa (he has the others).
+- The WhatsApp agent stays off: an admin answers WhatsApp (26 Nov).
+- Season 2026/27 per the handbook: Term 1 1 Sep–11 Dec, Term 2 4 Jan–8 Mar, Term 3 15 Mar–28 May. The seed's
+  Term 3 (5 Apr–11 Jun) is out of date.
+
 ## What this is
 The replacement for the academy's old admin (PHP app at laligaacademyabudhabi.com/admin, still the live system of
 record for season 2026/27 Term 1). One NestJS app serves: the staff admin UI (`/`), the parent portal (`/parent/`),
