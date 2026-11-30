@@ -627,3 +627,63 @@ Karim (26 Nov): a chat on the website instead of the WhatsApp agent (WhatsApp is
 - [x] **Hand-over:** `node website-chat/build.js` → `website-chat/dist/laliga-chat.zip` (chat, knowledge file, logo, demo page, INSTALL.md); `website-chat/ANSWERS.md` lists every answer in both languages for Karim's review and the Arabic check. Options: `data-trial`, `data-trial-url`, `data-fonts`, `data-position`, `data-bottom` (lift the button above a floating WhatsApp button), `data-lang`.
 - [x] **Tests:** 43 (`node --test "website-chat/test/*.test.js"`): knowledge integrity, prices vs the fees page, Arabic folding and digits, and a table of real questions (no figure for any start-date / prorated / instalment question). Checked in the browser on a test page with Bootstrap, in Arabic, at phone size, and on the new homepage (v6).
 - [ ] Karim reviews `ANSWERS.md`; a native speaker checks the Arabic; the developer installs it (needs the trial pop-up's selector).
+
+## ✅ Completed — Management hub (Mahmoud's brief) — 28 Nov 2026
+
+Mahmoud (27 Nov): bring his Management Hub artifact into the admin as a Management menu group. It is an extra
+layer: it reads what the system holds and links to the screen that owns it; nothing is set in two places.
+Branch `management-hub`, for the developer to merge (hand-over: `docs/MANAGEMENT-HUB.md`).
+
+- [x] **Six pages** under Management (five after 29 Nov, below): Today, Tasks & decisions (with key dates as a new MANAGEMENT kind of
+  academy event), Finance recap (read-only, from the Dashboard and Finance report services), Payables
+  (suppliers, contacts, approval, PDF), Season planner (draft, Finalise into numbered versions with a PDF, Apply)
+  and Playbook (call guide, refund policy word for word, rulings, how-to notes, live values, quote calculators).
+- [x] **Apply** creates next season through the existing services, not active: terms, closures, Ramadan, teams
+  with coach, days and slot, and the price list. It is confirmed by typing, audited with the version, safe to
+  run again, and refuses to write into a season the plan didn't make.
+- [x] **Maureen (General Admin) has the Playbook from day one**, calculators included, and reaches it from a
+  phone: the admin gets a ☰ Menu button below 760 px (the side menu was hidden there).
+- [x] **Open points (Karim):** role defaults as the brief proposes, with approval, Apply and the business plan
+  for Super Admin only. Apply also creates the price list. Payables have an approval step. Hourly rates are
+  never held. No Arabic Playbook.
+- [x] **Three readings** (Training hours, Instalment policy, Coach attendance) are not in this copy of the
+  backend: they go through `system-bridge.ts`, which says "not available" until it is pointed at those
+  services on the live codebase.
+- [x] **Loader** for the hub export (dry run by default, safe to rerun). Rehearsed on a test copy: 69 tasks,
+  59 decisions, 64 key dates, 12 school dates (8 already held), 22 suppliers, 16 payables, 70 Playbook entries
+  and the 2027-28 draft.
+- [x] **Tests:** `planner.spec.ts` (10 unit) and `management.e2e-spec.ts` (7 e2e).
+
+### Changes of 29 Nov 2026 (Karim's review; Mahmoud's updated section 5 and seed)
+
+- [x] **Today starts with the season chart**, the hub's strip in the LALIGA brand colours (coral, ink,
+  turquoise). It draws terms and breaks, pitch bookings (grass / astroturf / Dome), sales windows, Ramadan,
+  the Ministry school calendar, public holidays, important key dates and today, all from the system.
+- [x] **School calendar and key dates:**
+  - The Ministry dates are a new `SCHOOL` kind of academy event (all 20 loaded, never closures).
+  - They are listed under the chart and in a School calendar tab.
+- [x] **Coming up:**
+  - It shows only important dates: term starts and ends, closures, Ramadan, holidays, competitions, and key
+    dates ticked ★ important (a new `important` field).
+  - It covers six weeks, eight dates at most. A key date on the same day as the system's own entry is dropped.
+- [x] **Finance recap removed** (page, endpoint, `management.finance` permission).
+- [x] **Layouts tightened:**
+  - Suppliers is a compact list that opens to show contacts side by side.
+  - Decisions is a compact list.
+  - Today uses a masonry grid with no blank gaps; the payables summary is one bar.
+  - The planner is in cards.
+- [x] **Season planner, section 5 as updated by Mahmoud:**
+  - Venue periods carry a rate an hour and hours a week (15 unless typed), so each period is costed.
+  - The business plan follows the budget workbook: athletes by package with the pitch limit tested per term,
+    discounts on their bases, season cost by period, other income, and what it works out.
+  - The sums were run on the same plan as the hub's own functions: identical results.
+  - Apply reads a band's age categories from its name.
+- [x] Migration regenerated as `ManagementHub1795939493955` (six tables; on `academy_events` three columns and
+  the kinds `MANAGEMENT` and `SCHOOL`), plus `docs/sql/management-hub.sql`.
+- [x] **Tests:** `planner.spec.ts` 17 unit (athletes on the pitch, fees and discounts, venue cost, cost periods,
+  band categories, chart lanes, Coming up); the e2e covers the school calendar and important dates.
+- [ ] Developer:
+  - point `system-bridge.ts` at Training hours, Instalment policy and Coach attendance;
+  - name the pitch bookings after their pitch;
+  - merge;
+  - load a fresh export after a rehearsal on a Neon branch.

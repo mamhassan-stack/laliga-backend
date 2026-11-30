@@ -77,6 +77,7 @@ Run the e2e suite on a **fresh, seeded** database (some suites assume the seed's
 | Old-admin traceability | `legacyId` on every imported table (migration `MigrationReadiness`); invoice search accepts INVAB- numbers |
 | Competitions (Mina Cup, Abu Dhabi Cup, Ramadan Cup, trips): squads by hand, players from any age group, Invited/Confirmed/Declined, optional fee invoiced to confirmed players | `src/modules/competitions/`, entities `competition.entities.ts`, UI `VIEWS.competitions` / `VIEWS.competition` in `public/app.js`; permission `competition.view|manage` |
 | Trials & date-of-birth range | `TRIAL_LEVEL`/`TRIAL_WEEKDAYS` in `leads.service.ts`; `birthDateRange` in `people/age-group.util.ts` |
+| Management hub (Today with the season chart, Tasks & decisions, Payables, Season planner with the budget-workbook business plan, Playbook; Mahmoud's brief) | `src/modules/management/` (`planner.ts` + `season-chart.ts` pure; `system-bridge.ts` = Training hours / Instalment policy / Coach attendance readings to adapt), `public/management.js` + `.css`, loader `npm run management:load -- --dir ./seed`, hand-over `docs/MANAGEMENT-HUB.md`, SQL `docs/sql/management-hub.sql` |
 | Website chat for the public site (frontend only, EN/AR, fees-page prices, hand-off to WhatsApp / trial pop-up) | `website-chat/` (`src/knowledge.js` = answers + prices, `src/matcher.js`, `src/widget.js`), `node website-chat/build.js`, tests `node --test "website-chat/test/*.test.js"`, spec `docs/superpowers/specs/2026-11-26-website-chat-design.md` |
 
 History of every build and decision: `PROGRESS.md`. The Claude Project "LaLiga Backend Enhancement" holds one doc
@@ -91,9 +92,17 @@ list enhancements, live-mode guards, Vercel request fixes, host-independent set-
 Decisions (Karim): go live in stages (admin online first, then the public homepage); the new system takes over at
 **Term 2** — freeze the old admin ~14 Dec, import, reconcile, start Term 2 (4 Jan 2027) on the new system; old data
 comes as a **MySQL dump from the old host**; hosting = **Vercel + Neon** (Frankfurt), movable to another host on the
-same database (DEPLOY.md §5). Neon Free + Vercel Hobby until the import, then paid plans. Email: later. No demo site
-(9–10 Oct: Karim tests on live; the `laliga-demo` Vercel project is unlinked from GitHub and the Neon `demo` branch
-can be deleted by Karim).
+same database (DEPLOY.md §5). Neon Free + Vercel Hobby until the import, then paid plans. Email: later.
+
+**Staging** (since 30 Nov 2026, replacing the 10 Oct "no demo site"): https://laliga-demo.vercel.app, the Vercel project
+`laliga-demo` (`LALIGA_DEMO=true`, behind Vercel's login wall) on the Neon branch `demo` (marked `demo`, so a live
+deploy refuses it). It is for reviewing work before it goes live, such as the Management hub. Only the test admin
+login works there, because the demo seed switches off the staff accounts copied from live.
+- The project is not linked to GitHub. To deploy without committing, copy the repo's files and the branch's new
+  ones into a scratch folder, run `vercel link --project laliga-demo` there, then `vercel deploy --prod`. Never link
+  this repo itself to `laliga-demo`.
+- To load Mahmoud's export: `npm run management:load -- --dir <seed>` (a dry run, then `--apply`), with
+  `DATABASE_URL` set to the `demo` branch.
 
 ## Next, in order
 1. **Finish Stage 1:** GoDaddy CNAME for `app.laligaacademyabudhabi.com` (after Karim's testing); mailbox (`MAIL_*`).
