@@ -14,6 +14,8 @@ export class AcademyCalendarService {
     if (q.from) qb.andWhere('e.endDate >= :f', { f: q.from });
     if (q.to) qb.andWhere('e.startDate <= :t', { t: q.to });
     if (q.kind) qb.andWhere('e.kind = :k', { k: q.kind });
+    // Management reminders and the school calendar are listed only when asked for by kind (the Management hub does).
+    else qb.andWhere('e.kind NOT IN (:...mk)', { mk: [AcademyEventKind.MANAGEMENT, AcademyEventKind.SCHOOL] });
     if (q.locationId) qb.andWhere('(e.locationId = :l OR e.locationId IS NULL)', { l: q.locationId });
     return qb.getMany();
   }

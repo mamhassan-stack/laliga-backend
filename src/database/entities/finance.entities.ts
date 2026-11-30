@@ -391,6 +391,12 @@ export class AcademyEvent {
   @Column({ type: 'text', nullable: true }) notes?: string | null;
   /** No training on these days (public holidays, school breaks) — the season schedule skips them. */
   @Column({ default: false }) noTraining: boolean;
+  /** Management reminders: who the date concerns (Mahmoud, Accounts, the venue). */
+  @Column({ type: 'varchar', length: 120, nullable: true }) concerns?: string | null;
+  /** Management reminders that come round again: WEEKLY, MONTHLY, TERMLY or YEARLY. */
+  @Column({ type: 'varchar', length: 8, nullable: true }) repeatRule?: string | null;
+  /** Management reminders shown under Today → Coming up (the most important dates only). */
+  @Column({ default: false }) important: boolean;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
 }

@@ -197,4 +197,8 @@ export enum AcademyEventKind {
   EVENT = 'EVENT',
   HOLIDAY = 'HOLIDAY',
   CAMP = 'CAMP',
+  /** A management reminder (Management hub): a key date for staff, not a closure. */
+  MANAGEMENT = 'MANAGEMENT',
+  /** A date of the Ministry of Education school calendar (Management hub): shown beside the academy's own, never a closure. */
+  SCHOOL = 'SCHOOL',
 }

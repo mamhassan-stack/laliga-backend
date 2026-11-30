@@ -36,6 +36,7 @@ import { ParentPortalModule } from './modules/parent-portal/parent-portal.module
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { PaymentLinksModule } from './modules/payment-links/payment-links.module';
 import { InvoiceBulkModule } from './modules/invoice-bulk/invoice-bulk.module';
+import { ManagementModule } from './modules/management/management.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
@@ -73,6 +74,7 @@ import { InvoiceBulkModule } from './modules/invoice-bulk/invoice-bulk.module';
     InventoryModule,
     PaymentLinksModule,
     InvoiceBulkModule,
+    ManagementModule,
   ],
   controllers: [HealthController],
   providers: [

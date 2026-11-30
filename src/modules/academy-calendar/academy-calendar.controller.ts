@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { AcademyEventKind } from '../../database/entities';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { Audit } from '../../common/decorators/audit.decorator';
+import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AcademyCalendarService } from './academy-calendar.service';
 
 export class AcademyEventDto {
@@ -38,10 +39,19 @@ export class AcademyCalendarController {
 
   @Get() @RequirePermissions('session.view')
   @ApiOperation({ summary: 'Pitch bookings, matches, tournaments and holidays' })
-  list(@Query() q: AcademyEventQueryDto) { return this.cal.list(q); }
+  list(@Query() q: AcademyEventQueryDto, @CurrentUser() u: AuthUser) {
+    // Management reminders can carry supplier amounts: only management sees them.
+    if (q.kind === AcademyEventKind.MANAGEMENT && !(u.permissions.includes('*') || u.permissions.includes('management.view'))) {
+      throw new ForbiddenException('Management reminders are on the Management pages.');
+    }
+    return this.cal.list(q);
+  }
 
   @Post() @RequirePermissions('session.create') @Audit('calendar.create', 'academy_event')
-  create(@Body() dto: AcademyEventDto) { return this.cal.create(dto); }
+  create(@Body() dto: AcademyEventDto) {
+    if (dto.kind === AcademyEventKind.MANAGEMENT || dto.kind === AcademyEventKind.SCHOOL) throw new ForbiddenException('Add key dates and school dates from Management → Tasks & decisions.');
+    return this.cal.create(dto);
+  }
 
   @Patch(':id') @RequirePermissions('session.edit') @Audit('calendar.update', 'academy_event')
   update(@Param('id') id: string, @Body() dto: UpdateAcademyEventDto) { return this.cal.update(id, dto); }

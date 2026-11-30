@@ -4,7 +4,7 @@
  * Adding a feature = add its permission keys here and reference them in guards.
  */
 
-export const ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage'] as const;
+export const ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage', 'budget', 'apply'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 // Modules and the actions each supports.
@@ -38,6 +38,11 @@ export const MODULE_ACTIONS: Record<string, Action[]> = {
   settings: ['view', 'manage'],
   inventory: ['view', 'create', 'edit'],
   competition: ['view', 'manage'],
+  // Management hub (Mahmoud's brief, 27 Nov 2026).
+  management: ['view', 'edit'],                  // Today, Tasks & decisions
+  payable: ['view', 'edit', 'approve'],           // suppliers and payables; approve = the Approve button
+  planner: ['view', 'edit', 'budget', 'apply'],   // season planner; budget = the business plan block
+  playbook: ['view', 'edit'],                     // call guide, refund policy, rulings, how-to notes
 };
 
 /** Flat list of all permission keys, e.g. ["player.view", "invoice.refund", ...]. */
@@ -74,6 +79,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'session.*', 'attendance.*', 'invoice.view', 'invoice.create', 'payment.view',
       'payment.create', 'discount.view', 'evaluation.view', 'document.*',
       'communication.*', 'report.*', 'audit.view', 'inventory.*', 'competition.*',
+      // Management hub
+      'playbook.view', 'management.view',
     ],
   },
   {
@@ -83,6 +90,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'dashboard.view', 'guardian.view', 'player.view', 'lead.view',
       'invoice.*', 'payment.*', 'refund.create', 'writeoff.create',
       'discount.*', 'wallet.*', 'report.*', 'communication.view', 'communication.create', 'competition.view',
+      // Management hub
+      'payable.view', 'payable.edit', 'playbook.view',
     ],
   },
   {
@@ -112,6 +121,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
       'attendance.view', 'attendance.create', 'attendance.edit',
       'evaluation.view', 'evaluation.create', 'evaluation.edit',
       'competition.view', 'competition.manage',
+      // Management hub
+      'playbook.view',
     ],
   },
   {

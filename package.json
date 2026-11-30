@@ -14,6 +14,7 @@
     "test:e2e": "jest --config test/jest-e2e.config.js --runInBand",
     "db:setup": "npm run db:seed && npm run db:seed:academy",
     "migrate": "ts-node -r tsconfig-paths/register src/migration/import-legacy.ts",
+    "management:load": "ts-node -r tsconfig-paths/register src/migration/load-management-hub.ts",
     "db:seed:academy": "ts-node -r tsconfig-paths/register src/database/seed-academy.ts",
     "db:fresh": "npm run db:reset && npm run db:setup",
     "test:fixtures": "ts-node -r tsconfig-paths/register test/fixtures/demo-fixtures.ts",
